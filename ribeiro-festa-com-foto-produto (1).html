@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ribeiro Festa | Artigos para Festas em Comendador Soares</title>
+    <style>
+        :root {
+            --primaria: #E63946;      /* Vermelho Festa */
+            --secundaria: #FFB703;    /* Amarelo/Dourado */
+            --fundo: #FFFDF9;
+            --texto: #2B2D42;
+            --cinza: #8D99AE;
+            --verde-wpp: #25D366;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; }
+        body { background-color: var(--fundo); color: var(--texto); padding-bottom: 90px; }
+
+        /* Cabeçalho */
+        header {
+            background: linear-gradient(135deg, var(--primaria), #D62828);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        header h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: 0.5px; }
+        header p { font-size: 0.9rem; opacity: 0.95; margin-top: 4px; }
+        .badge-local {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-top: 8px;
+        }
+
+        /* Filtros de Categoria */
+        .categorias {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 15px 20px;
+            background: white;
+            border-bottom: 1px solid #eee;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .categorias::-webkit-scrollbar { display: none; }
+        .cat-btn {
+            background: #f1f3f5;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--texto);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: 0.2s;
+        }
+        .cat-btn.ativo {
+            background: var(--primaria);
+            color: white;
+        }
+
+        /* Grade de Produtos */
+        .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+        .grid-produtos {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+            gap: 15px;
+        }
+        @media(min-width: 768px) {
+            .grid-produtos { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+        }
+
+        .card {
+            background: white;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border: 1px solid #f0f0f0;
+        }
+        .card-img-placeholder {
+            width: 100%;
+            height: 140px;
+            background: #fff3f4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+        }
+        .card img {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            background: #f8f9fa;
+        }
+        .card-body { padding: 12px; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        .card-cat { font-size: 0.7rem; color: var(--cinza); text-transform: uppercase; font-weight: 700; }
+        .card-title { font-size: 0.95rem; font-weight: 600; margin: 4px 0 8px; line-height: 1.3; }
+        .card-price { font-size: 1.15rem; font-weight: 800; color: var(--primaria); margin-bottom: 10px; }
+        .btn-add {
+            width: 100%;
+            background: var(--secundaria);
+            color: #000;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-add:active { transform: scale(0.97); }
+
+        /* Barra Flutuante do Carrinho */
+        .barra-carrinho {
+            position: fixed;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 92%;
+            max-width: 600px;
+            background: var(--texto);
+            color: white;
+            padding: 14px 20px;
+            border-radius: 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+            cursor: pointer;
+            z-index: 90;
+        }
+        .barra-carrinho.oculto { display: none; }
+        .carrinho-info { font-weight: 600; font-size: 0.95rem; }
+        .carrinho-btn-ver {
+            background: var(--secundaria);
+            color: #000;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        /* Modais (Carrinho e Painel Admin) */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 100;
+            justify-content: center;
+            align-items: flex-end;
+        }
+        @media(min-width: 768px) { .modal { align-items: center; } }
+        .modal.aberto { display: flex; }
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 550px;
+            max-height: 90vh;
+            border-radius: 20px 20px 0 0;
+            padding: 20px;
+            overflow-y: auto;
+            animation: subir 0.25s ease;
+        }
+        @media(min-width: 768px) { .modal-content { border-radius: 20px; } }
+        @keyframes subir { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 12px;
+            margin-bottom: 15px;
+        }
+        .fechar { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--cinza); }
+
+        /* Itens do Carrinho */
+        .item-carrinho {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f1f1;
+        }
+        .qtd-controle { display: flex; align-items: center; gap: 10px; }
+        .qtd-btn {
+            width: 28px; height: 28px; border-radius: 50%; border: 1px solid #ddd;
+            background: #f8f9fa; font-weight: bold; cursor: pointer;
+        }
+
+        /* Formulários */
+        .form-grupo { margin-top: 15px; }
+        .form-grupo label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
+        .form-grupo input, .form-grupo select, .form-grupo textarea {
+            width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 0.95rem;
+        }
+        .aviso-uber {
+            background: #FFF3CD;
+            color: #856404;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            margin-top: 8px;
+            display: none;
+        }
+        .aviso-retirada {
+            background: #E8F5E9;
+            color: #1B5E20;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            margin-top: 8px;
+        }
+
+        .btn-wpp {
+            width: 100%;
+            background: var(--verde-wpp);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-top: 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Rodapé e Botão Admin */
+        footer {
+            text-align: center;
+            padding: 30px 20px;
+            color: var(--cinza);
+            font-size: 0.85rem;
+        }
+        .btn-admin-link {
+            background: none;
+            border: 1px solid #ddd;
+            color: var(--cinza);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        /* Lista Admin */
+        .admin-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px; border-bottom: 1px solid #eee; font-size: 0.85rem;
+        }
+        .btn-excluir {
+            background: #ffebee; color: #c62828; border: none; padding: 5px 10px;
+            border-radius: 6px; font-weight: 600; cursor: pointer;
+        }
+        .box-exportar {
+            background: #f1f3f5; padding: 12px; border-radius: 8px; margin-top: 20px; font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🎈 Ribeiro Festa ❤️</h1>
+        <p>Tudo para deixar sua comemoração inesquecível!</p>
+        <div class="badge-local">📍 Comendador Soares - Nova Iguaçu</div>
+    </header>
+
+    <div class="categorias" id="menuCategorias">
+        <button class="cat-btn ativo" onclick="filtrarCategoria('Todos', this)">Todos</button>
+        <button class="cat-btn" onclick="filtrarCategoria('Balões', this)">🎈 Balões</button>
+        <button class="cat-btn" onclick="filtrarCategoria('Decoração', this)">🎉 Decoração</button>
+        <button class="cat-btn" onclick="filtrarCategoria('Descartáveis', this)">🥤 Descartáveis</button>
+        <button class="cat-btn" onclick="filtrarCategoria('Velas e Topos', this)">🎂 Velas e Topos</button>
+        <button class="cat-btn" onclick="filtrarCategoria('Lembrancinhas', this)">🎁 Lembrancinhas</button>
+    </div>
+
+    <div class="container">
+        <div class="grid-produtos" id="gridProdutos"></div>
+    </div>
+
+    <!-- Barra Flutuante do Carrinho -->
+    <div class="barra-carrinho oculto" id="barraCarrinho" onclick="abrirModal('modalCarrinho')">
+        <div class="carrinho-info" id="resumoBarra">0 itens • R$ 0,00</div>
+        <div class="carrinho-btn-ver">Ver Carrinho 🛒</div>
+    </div>
+
+    <!-- Modal do Carrinho -->
+    <div class="modal" id="modalCarrinho">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🛒 Seu Pedido</h3>
+                <button class="fechar" onclick="fecharModal('modalCarrinho')">&times;</button>
+            </div>
+            <div id="listaCarrinho"></div>
+            <div style="text-align: right; font-size: 1.15rem; font-weight: 800; margin-top: 12px; color: var(--primaria);" id="totalCarrinho">
+                Total: R$ 0,00
+            </div>
+
+            <div class="form-grupo">
+                <label>Seu Nome *</label>
+                <input type="text" id="clienteNome" placeholder="Ex: Maria Silva">
+            </div>
+
+            <div class="form-grupo">
+                <label>Forma de Recebimento</label>
+                <select id="tipoEntrega" onchange="alternarEntrega()">
+                    <option value="Retirada na Loja">🏪 Retirada na Loja (Comendador Soares)</option>
+                    <option value="Entrega via Uber Flash">🛵 Entrega via Uber Flash / Motoboy</option>
+                </select>
+                <div class="aviso-retirada" id="avisoRetirada">
+                    ✅ Assim que enviar o pedido, separaremos seus itens para retirada rápida na loja!
+                </div>
+                <div class="aviso-uber" id="avisoUber">
+                    ⚠️ Na entrega via Uber Flash, o valor da corrida é por conta do cliente e combinado no WhatsApp.
+                </div>
+            </div>
+
+            <div class="form-grupo" id="grupoEndereco" style="display: none;">
+                <label>Endereço Completo para Entrega *</label>
+                <textarea id="clienteEndereco" rows="2" placeholder="Rua, número, bairro e ponto de referência"></textarea>
+            </div>
+
+            <div class="form-grupo">
+                <label>Forma de Pagamento</label>
+                <select id="formaPagamento"></select>
+            </div>
+
+            <div class="form-grupo">
+                <label>Observações (opcional)</label>
+                <input type="text" id="clienteObs" placeholder="Ex: Cores dos balões, número da vela, troco...">
+            </div>
+
+            <button class="btn-wpp" onclick="finalizarWhatsApp()">
+                📲 Enviar Pedido no WhatsApp
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Painel Admin -->
+    <div class="modal" id="modalAdmin">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>⚙️ Gerenciar Catálogo</h3>
+                <button class="fechar" onclick="fecharModal('modalAdmin')">&times;</button>
+            </div>
+
+            <div class="form-grupo">
+                <label>📲 WhatsApp da loja (com DDD)</label>
+                <input type="tel" id="adminWhatsApp" placeholder="Ex.: 5521991234567">
+                <small style="display:block; color:#666; margin-top:5px;">Digite somente números: 55 + DDD + telefone. Esse número receberá os pedidos.</small>
+                <button class="btn-add" style="margin-top:8px;" onclick="salvarWhatsApp()">Salvar número do WhatsApp</button>
+            </div>
+
+            <div class="form-grupo">
+                <label>Nome do Produto</label>
+                <input type="text" id="adminNome" placeholder="Ex: Pacote Balão Látex Nº 9 (50 un)">
+            </div>
+            <div class="form-grupo">
+                <label>Categoria</label>
+                <select id="adminCat">
+                    <option value="Balões">Balões</option>
+                    <option value="Decoração">Decoração</option>
+                    <option value="Descartáveis">Descartáveis</option>
+                    <option value="Velas e Topos">Velas e Topos</option>
+                    <option value="Lembrancinhas">Lembrancinhas</option>
+                </select>
+            </div>
+            <div class="form-grupo">
+                <label>Preço (R$)</label>
+                <input type="number" step="0.01" id="adminPreco" placeholder="Ex: 14.90">
+            </div>
+            <div class="form-grupo">
+                <label>📷 Foto do produto</label>
+                <input type="file" id="adminFoto" accept="image/*" onchange="carregarFotoProduto(event)">
+                <small style="display:block; color:#666; margin-top:5px;">Escolha uma foto do celular ou computador. A imagem será ajustada para não ocupar tanto espaço.</small>
+                <div id="previewFotoProduto" style="margin-top:8px;"></div>
+                <label style="margin-top:10px;">Ou use um emoji/link de imagem</label>
+                <input type="text" id="adminImg" placeholder="Ex.: 🎈 ou https://...">
+            </div>
+            <button class="btn-add" style="margin-top: 12px;" onclick="adicionarProduto()">+ Adicionar Produto</button>
+
+            <h4 style="margin-top: 20px; margin-bottom: 8px;">Produtos Cadastrados</h4>
+            <div id="listaAdmin"></div>
+
+            <hr style="margin:22px 0; border:0; border-top:1px solid #eee;">
+            <h3>💳 Cadastro de meios de pagamento</h3>
+            <p style="font-size:0.82rem; color:#666; margin-top:5px;">Cadastre, altere ou exclua as formas de pagamento que aparecerão para o cliente na finalização do pedido.</p>
+            <div class="form-grupo">
+                <label>Nova forma de pagamento</label>
+                <input type="text" id="adminPagamento" placeholder="Ex.: Pix, dinheiro, cartão..." maxlength="40">
+                <button class="btn-add" style="margin-top:8px;" onclick="adicionarPagamento()">+ Cadastrar forma de pagamento</button>
+            </div>
+            <h4 style="margin-top:18px; margin-bottom:8px;">Formas cadastradas</h4>
+            <div id="listaPagamentosAdmin"></div>
+
+            <div class="box-exportar">
+                <strong>💡 Dica:</strong> As alterações feitas aqui ficam salvas no navegador deste aparelho.
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p><strong>Ribeiro Festa</strong> • Comendador Soares, Nova Iguaçu - RJ</p>
+        <p style="margin-top: 4px;">Atendimento rápido via WhatsApp</p>
+        <button class="btn-admin-link" onclick="abrirAdmin()">🔒 Área do Lojista</button>
+    </footer>
+
+    <script>
+        // CONFIGURAÇÃO DO WHATSAPP DA LOJA (Edite com o número real com 55 + DDD + Número)
+        let WHATSAPP_LOJA = localStorage.getItem("ribeiro_festa_whatsapp") || "5521992826130";
+        const SENHA_ADMIN = "1234";
+
+        const produtosPadrao = [
+            { id: 1, nome: "Balão Látex Liso Nº 9 (50 un)", categoria: "Balões", preco: 14.90, img: "🎈" },
+            { id: 2, nome: "Balão Metalizado Número 70cm", categoria: "Balões", preco: 9.90, img: "✨" },
+            { id: 3, nome: "Painel TNT Temático 1,40m x 1m", categoria: "Decoração", preco: 18.50, img: "🎉" },
+            { id: 4, nome: "Cortina Metalizada Franja 2m x 1m", categoria: "Decoração", preco: 12.00, img: "🎊" },
+            { id: 5, nome: "Copo Descartável 200ml (100 un)", categoria: "Descartáveis", preco: 7.50, img: "🥤" },
+            { id: 6, nome: "Prato Descartável 15cm (10 un)", categoria: "Descartáveis", preco: 3.50, img: "🍽️" },
+            { id: 7, nome: "Vela Estrelinha Faísca (4 un)", categoria: "Velas e Topos", preco: 6.90, img: "🎂" },
+            { id: 8, nome: "Topo de Bolo Feliz Aniversário", categoria: "Velas e Topos", preco: 11.90, img: "👑" },
+            { id: 9, nome: "Sacolinha Surpresa Plástica (10 un)", categoria: "Lembrancinhas", preco: 5.50, img: "🎁" },
+            { id: 10, nome: "Tubete Acrílico 13cm (10 un)", categoria: "Lembrancinhas", preco: 8.90, img: "🍬" }
+        ];
+
+        let produtos = JSON.parse(localStorage.getItem("ribeiro_festa_produtos")) || produtosPadrao;
+        let meiosPagamento = JSON.parse(localStorage.getItem("ribeiro_festa_pagamentos")) ||
+            ["Pix", "Cartão de Crédito", "Cartão de Débito", "Dinheiro"];
+        let carrinho = [];
+        let categoriaAtual = "Todos";
+
+        function salvarMeiosPagamento() {
+            localStorage.setItem("ribeiro_festa_pagamentos", JSON.stringify(meiosPagamento));
+        }
+
+        function renderizarMeiosPagamento() {
+            const select = document.getElementById("formaPagamento");
+            if (select) {
+                const atual = select.value;
+                select.innerHTML = "";
+                meiosPagamento.forEach(meio => {
+                    const option = document.createElement("option");
+                    option.value = meio;
+                    option.textContent = meio;
+                    select.appendChild(option);
+                });
+                if (meiosPagamento.includes(atual)) select.value = atual;
+            }
+
+            const lista = document.getElementById("listaPagamentosAdmin");
+            if (lista) {
+                lista.innerHTML = "";
+                if (!meiosPagamento.length) {
+                    lista.textContent = "Nenhuma forma de pagamento cadastrada.";
+                    return;
+                }
+                meiosPagamento.forEach((meio, indice) => {
+                    const linha = document.createElement("div");
+                    linha.className = "admin-item";
+                    const nome = document.createElement("strong");
+                    nome.textContent = meio;
+                    const excluir = document.createElement("button");
+                    excluir.className = "btn-excluir";
+                    excluir.textContent = "Excluir";
+                    excluir.onclick = () => removerPagamento(indice);
+                    linha.append(nome, excluir);
+                    lista.appendChild(linha);
+                });
+            }
+        }
+
+        function adicionarPagamento() {
+            const campo = document.getElementById("adminPagamento");
+            const nome = campo.value.trim();
+            if (!nome) {
+                alert("Digite o nome da forma de pagamento.");
+                return;
+            }
+            if (meiosPagamento.some(meio => meio.toLowerCase() === nome.toLowerCase())) {
+                alert("Essa forma de pagamento já está cadastrada.");
+                return;
+            }
+            meiosPagamento.push(nome);
+            salvarMeiosPagamento();
+            renderizarMeiosPagamento();
+            campo.value = "";
+        }
+
+        function removerPagamento(indice) {
+            const meio = meiosPagamento[indice];
+            if (!confirm(`Deseja excluir a forma de pagamento "${meio}"?`)) return;
+            meiosPagamento.splice(indice, 1);
+            salvarMeiosPagamento();
+            renderizarMeiosPagamento();
+        }
+
+        function salvarProdutos() {
+            localStorage.setItem("ribeiro_festa_produtos", JSON.stringify(produtos));
+        }
+
+        function formatarMoeda(valor) {
+            return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        }
+
+        function renderizarProdutos() {
+            const grid = document.getElementById("gridProdutos");
+            grid.innerHTML = "";
+            const filtrados = categoriaAtual === "Todos"
+                ? produtos
+                : produtos.filter(p => p.categoria === categoriaAtual);
+
+            filtrados.forEach(prod => {
+                const isUrl = prod.img && (prod.img.startsWith("http") || prod.img.startsWith("data:image/"));
+                const midiaHtml = isUrl
+                    ? `<img src="${prod.img}" alt="${prod.nome}">`
+                    : `<div class="card-img-placeholder">${prod.img || "🎈"}</div>`;
+
+                grid.innerHTML += `
+                    <div class="card">
+                        ${midiaHtml}
+                        <div class="card-body">
+                            <div>
+                                <div class="card-cat">${prod.categoria}</div>
+                                <div class="card-title">${prod.nome}</div>
+                            </div>
+                            <div>
+                                <div class="card-price">${formatarMoeda(prod.preco)}</div>
+                                <button class="btn-add" onclick="adicionarAoCarrinho(${prod.id})">+ Adicionar</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function filtrarCategoria(cat, btn) {
+            categoriaAtual = cat;
+            document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("ativo"));
+            btn.classList.add("ativo");
+            renderizarProdutos();
+        }
+
+        function adicionarAoCarrinho(id) {
+            const itemExistente = carrinho.find(i => i.id === id);
+            if (itemExistente) {
+                itemExistente.qtd++;
+            } else {
+                const prod = produtos.find(p => p.id === id);
+                carrinho.push({ ...prod, qtd: 1 });
+            }
+            atualizarCarrinho();
+        }
+
+        function alterarQtd(id, delta) {
+            const item = carrinho.find(i => i.id === id);
+            if (!item) return;
+            item.qtd += delta;
+            if (item.qtd <= 0) {
+                carrinho = carrinho.filter(i => i.id !== id);
+            }
+            atualizarCarrinho();
+        }
+
+        function atualizarCarrinho() {
+            const barra = document.getElementById("barraCarrinho");
+            const resumoBarra = document.getElementById("resumoBarra");
+            const listaCarrinho = document.getElementById("listaCarrinho");
+            const totalCarrinho = document.getElementById("totalCarrinho");
+
+            const totalItens = carrinho.reduce((acc, item) => acc + item.qtd, 0);
+            const valorTotal = carrinho.reduce((acc, item) => acc + (item.preco * item.qtd), 0);
+
+            if (totalItens === 0) {
+                barra.classList.add("oculto");
+                listaCarrinho.innerHTML = "<p style='color: #888; text-align: center; padding: 20px 0;'>Seu carrinho está vazio.</p>";
+            } else {
+                barra.classList.remove("oculto");
+                resumoBarra.textContent = `${totalItens} ${totalItens === 1 ? "item" : "itens"} • ${formatarMoeda(valorTotal)}`;
+                listaCarrinho.innerHTML = carrinho.map(item => `
+                    <div class="item-carrinho">
+                        <div>
+                            <div style="font-weight: 600; font-size: 0.9rem;">${item.nome}</div>
+                            <div style="font-size: 0.8rem; color: var(--primaria); font-weight: 700;">${formatarMoeda(item.preco * item.qtd)}</div>
+                        </div>
+                        <div class="qtd-controle">
+                            <button class="qtd-btn" onclick="alterarQtd(${item.id}, -1)">-</button>
+                            <span style="font-weight: 700;">${item.qtd}</span>
+                            <button class="qtd-btn" onclick="alterarQtd(${item.id}, 1)">+</button>
+                        </div>
+                    </div>
+                `).join("");
+            }
+
+            totalCarrinho.textContent = `Total: ${formatarMoeda(valorTotal)}`;
+        }
+
+        function alternarEntrega() {
+            const tipo = document.getElementById("tipoEntrega").value;
+            const isUber = tipo === "Entrega via Uber Flash";
+            document.getElementById("avisoUber").style.display = isUber ? "block" : "none";
+            document.getElementById("avisoRetirada").style.display = isUber ? "none" : "block";
+            document.getElementById("grupoEndereco").style.display = isUber ? "block" : "none";
+        }
+
+        function finalizarWhatsApp() {
+            if (!WHATSAPP_LOJA) {
+                alert("O WhatsApp da loja ainda não foi configurado. Acesse Área do Lojista e cadastre o número.");
+                return;
+            }
+            if (carrinho.length === 0) {
+                alert("Adicione pelo menos um item ao carrinho!");
+                return;
+            }
+            const nome = document.getElementById("clienteNome").value.trim();
+            const tipoEntrega = document.getElementById("tipoEntrega").value;
+            const endereco = document.getElementById("clienteEndereco").value.trim();
+            const pagamento = document.getElementById("formaPagamento").value;
+            const obs = document.getElementById("clienteObs").value.trim();
+
+            if (!nome) {
+                alert("Por favor, informe seu nome.");
+                return;
+            }
+            if (tipoEntrega === "Entrega via Uber Flash" && !endereco) {
+                alert("Por favor, informe o endereço para entrega.");
+                return;
+            }
+
+            let texto = `🎈 *NOVO PEDIDO - RIBEIRO FESTA* 🎈\n\n`;
+            texto += `*Cliente:* ${nome}\n`;
+            texto += `*Recebimento:* ${tipoEntrega}\n`;
+            if (tipoEntrega === "Entrega via Uber Flash") {
+                texto += `*Endereço:* ${endereco}\n`;
+            }
+            texto += `*Pagamento:* ${pagamento}\n\n`;
+            texto += `*Itens do Pedido:*\n`;
+
+            let total = 0;
+            carrinho.forEach(item => {
+                const sub = item.preco * item.qtd;
+                total += sub;
+                texto += `• ${item.qtd}x ${item.nome} - ${formatarMoeda(sub)}\n`;
+            });
+
+            texto += `\n*Total Estimado:* ${formatarMoeda(total)}`;
+            if (obs) {
+                texto += `\n*Observações:* ${obs}`;
+            }
+
+            const url = `https://wa.me/${WHATSAPP_LOJA}?text=${encodeURIComponent(texto)}`;
+            window.open(url, "_blank");
+        }
+
+        function abrirModal(id) {
+            document.getElementById(id).classList.add("aberto");
+        }
+
+        function fecharModal(id) {
+            document.getElementById(id).classList.remove("aberto");
+        }
+
+        function carregarWhatsAppAdmin() {
+            const campo = document.getElementById("adminWhatsApp");
+            if (campo) campo.value = WHATSAPP_LOJA;
+        }
+
+        function salvarWhatsApp() {
+            const campo = document.getElementById("adminWhatsApp");
+            const numero = (campo.value || "").replace(/\\D/g, "");
+            if (!/^55\\d{10,11}$/.test(numero)) {
+                alert("Informe o número completo com código do Brasil (55), DDD e telefone. Ex.: 5521991234567");
+                return;
+            }
+            WHATSAPP_LOJA = numero;
+            localStorage.setItem("ribeiro_festa_whatsapp", numero);
+            alert("Número do WhatsApp salvo com sucesso!");
+        }
+
+        function abrirAdmin() {
+            const senha = prompt("Digite a senha do lojista (padrão: 1234):");
+            if (senha === SENHA_ADMIN) {
+                renderizarAdmin();
+                carregarWhatsAppAdmin();
+                renderizarMeiosPagamento();
+                abrirModal("modalAdmin");
+            } else if (senha !== null) {
+                alert("Senha incorreta!");
+            }
+        }
+
+        function renderizarAdmin() {
+            const lista = document.getElementById("listaAdmin");
+            lista.innerHTML = produtos.map(p => `
+                <div class="admin-item">
+                    <span><strong>${p.nome}</strong> (${p.categoria}) - ${formatarMoeda(p.preco)}</span>
+                    <button class="btn-excluir" onclick="removerProduto(${p.id})">Excluir</button>
+                </div>
+            `).join("");
+        }
+
+        function carregarFotoProduto(event) {
+            const arquivo = event.target.files && event.target.files[0];
+            const preview = document.getElementById("previewFotoProduto");
+            if (!arquivo) {
+                preview.innerHTML = "";
+                return;
+            }
+            if (!arquivo.type.startsWith("image/")) {
+                alert("Selecione um arquivo de imagem.");
+                event.target.value = "";
+                return;
+            }
+
+            const leitor = new FileReader();
+            leitor.onload = () => {
+                const imagem = new Image();
+                imagem.onload = () => {
+                    const limite = 900;
+                    const escala = Math.min(1, limite / Math.max(imagem.width, imagem.height));
+                    const canvas = document.createElement("canvas");
+                    canvas.width = Math.max(1, Math.round(imagem.width * escala));
+                    canvas.height = Math.max(1, Math.round(imagem.height * escala));
+                    const contexto = canvas.getContext("2d");
+                    contexto.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+                    const fotoCompactada = canvas.toDataURL("image/jpeg", 0.78);
+                    document.getElementById("adminImg").value = fotoCompactada;
+                    preview.innerHTML = "";
+                    const miniatura = document.createElement("img");
+                    miniatura.src = fotoCompactada;
+                    miniatura.alt = "Prévia da foto do produto";
+                    miniatura.style.cssText = "max-width:140px;max-height:120px;object-fit:contain;border:1px solid #ddd;border-radius:8px;padding:4px;";
+                    preview.appendChild(miniatura);
+                };
+                imagem.onerror = () => alert("Não foi possível abrir essa imagem. Tente outra foto.");
+                imagem.src = leitor.result;
+            };
+            leitor.onerror = () => alert("Não foi possível carregar a foto.");
+            leitor.readAsDataURL(arquivo);
+        }
+
+        function adicionarProduto() {
+            const nome = document.getElementById("adminNome").value.trim();
+            const categoria = document.getElementById("adminCat").value;
+            const preco = parseFloat(document.getElementById("adminPreco").value);
+            const img = document.getElementById("adminImg").value.trim() || "🎈";
+
+            if (!nome || isNaN(preco) || preco <= 0) {
+                alert("Preencha o nome e um preço válido.");
+                return;
+            }
+
+            produtos.push({ id: Date.now(), nome, categoria, preco, img });
+            salvarProdutos();
+            renderizarProdutos();
+            renderizarAdmin();
+
+            document.getElementById("adminNome").value = "";
+            document.getElementById("adminPreco").value = "";
+            document.getElementById("adminImg").value = "";
+            document.getElementById("adminFoto").value = "";
+            document.getElementById("previewFotoProduto").innerHTML = "";
+        }
+
+        function removerProduto(id) {
+            produtos = produtos.filter(p => p.id !== id);
+            salvarProdutos();
+            renderizarProdutos();
+            renderizarAdmin();
+        }
+
+        renderizarProdutos();
+        renderizarMeiosPagamento();
+        atualizarCarrinho();
+    </script>
+</body>
+</html>
