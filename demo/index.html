@@ -201,6 +201,30 @@ footer .logo{margin-bottom:10px}
   color:#927f8a;
   margin-top:15px;
 }
+
+/* Carrinho de compras */
+.adicionar{width:100%;margin-top:10px;padding:11px;border:0;border-radius:22px;background:#bd7895;color:#fff;font-size:13px;cursor:pointer}
+.adicionar:active,.carrinho-flutuante:active{transform:scale(.98)}
+.carrinho-flutuante{position:fixed;right:18px;bottom:18px;z-index:20;border:0;border-radius:28px;padding:14px 20px;background:#56384f;color:#fff;box-shadow:0 5px 22px #38203844;font-size:14px;cursor:pointer}
+.carrinho-flutuante strong{background:#fff;color:#56384f;border-radius:20px;padding:2px 7px;margin-left:5px}
+.carrinho-fundo{display:none;position:fixed;inset:0;background:#21152288;z-index:30;align-items:flex-end;justify-content:center}
+.carrinho-fundo.aberto{display:flex}
+.carrinho-painel{background:#fffafd;width:min(100%,520px);max-height:85vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px;box-shadow:0 -8px 30px #0002}
+.carrinho-topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.carrinho-topo h2{font:normal 25px Georgia,serif}
+.fechar-carrinho{border:0;background:#f3e7ee;border-radius:50%;width:36px;height:36px;font-size:20px;cursor:pointer}
+.item-carrinho{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #eee2e9}
+.item-carrinho-nome{font-size:14px;font-weight:bold}
+.item-carrinho small{display:block;color:#8c7a85;margin-top:5px}
+.quantidade{display:flex;align-items:center;gap:9px;margin-top:8px}
+.quantidade button{border:1px solid #e4cbd7;background:white;border-radius:50%;width:27px;height:27px;cursor:pointer;color:#87556e}
+.remover-item{border:0;background:none;color:#a65b75;font-size:12px;cursor:pointer;margin-top:6px}
+.carrinho-total{display:flex;justify-content:space-between;font-size:18px;font-weight:bold;padding:18px 0}
+.finalizar-pedido{width:100%;border:0;border-radius:25px;background:#c5a46d;color:white;padding:14px;font-size:15px;font-weight:bold;cursor:pointer}
+.carrinho-vazio{text-align:center;padding:30px 10px;color:#887985}
+.carrinho-observacao{text-align:center;color:#897b83;font-size:11px;margin-top:10px}
+@media(max-width:700px){.carrinho-flutuante{right:12px;bottom:12px}.carrinho-painel{padding:18px}}
+
 @media(max-width:700px){
   header{justify-content:center;text-align:center}
   nav{justify-content:center;width:100%;gap:13px}
@@ -288,6 +312,18 @@ footer .logo{margin-bottom:10px}
   </div>
 </section>
 
+
+<button class="carrinho-flutuante" id="abrir-carrinho" type="button" aria-label="Abrir carrinho">🛒 Meu carrinho <strong id="contador-carrinho">0</strong></button>
+<div class="carrinho-fundo" id="carrinho-fundo" aria-hidden="true">
+  <section class="carrinho-painel" role="dialog" aria-modal="true" aria-labelledby="titulo-carrinho">
+    <div class="carrinho-topo"><h2 id="titulo-carrinho">Meu carrinho</h2><button class="fechar-carrinho" id="fechar-carrinho" type="button" aria-label="Fechar">×</button></div>
+    <div id="itens-carrinho"></div>
+    <div class="carrinho-total"><span>Total</span><span id="total-carrinho">R$ 0,00</span></div>
+    <button class="finalizar-pedido" id="finalizar-pedido" type="button">Finalizar pedido pelo WhatsApp</button>
+    <p class="carrinho-observacao">Pagamento via Pix. Retirada na loja ou entrega por Uber Flash (corrida por conta do cliente).</p>
+  </section>
+</div>
+
 <footer>
   <div class="logo">Ribeiro Festa</div>
   <p>Artigos para festas e momentos especiais.</p>
@@ -347,13 +383,72 @@ async function carregarProdutos() {
       const foto = campo(d,["foto","imagem","image","url_imagem","foto_url","img"],"");
       const imagem = carregarImagemIlustrativa(foto, nome, campo(d,["categoria"],""));
       const mensagem = encodeURIComponent("Olá! Tenho interesse no produto: "+nome);
-      return '<article class="produto"><div class="foto">'+imagem+'</div><div class="info"><h3>'+escapar(nome)+'</h3><div class="preco">'+escapar(moeda(preco))+'</div><small>'+escapar(descricao)+'</small><a target="_blank" rel="noopener" href="https://wa.me/'+WHATSAPP_LOJA+'?text='+mensagem+'">Consultar pelo WhatsApp</a></div></article>';
+      return '<article class="produto"><div class="foto">'+imagem+'</div><div class="info"><h3>'+escapar(nome)+'</h3><div class="preco">'+escapar(moeda(preco))+'</div><small>'+escapar(descricao)+'</small><button class="adicionar" type="button" data-id="'+escapar(item.id)+'" data-nome="'+escapar(nome)+'" data-preco="'+escapar(preco)+'">Adicionar ao carrinho</button></div></article>';
     }).join("");
   } catch (erro) {
     console.error(erro);
     lista.innerHTML = '<p style="grid-column:1/-1;text-align:center">Não foi possível carregar os produtos agora. Consulte pelo <a href="https://wa.me/'+WHATSAPP_LOJA+'">WhatsApp</a>.</p>';
   }
 }
+
+const carrinho = [];
+function precoNumerico(valor) {
+  if (typeof valor === "number") return Number.isFinite(valor) ? valor : null;
+  const limpo = String(valor ?? "").trim().replace(/R\$/i,"").replace(/\s/g,"").replace(/\./g,"").replace(",",".");
+  if (!limpo) return null;
+  const numero = Number(limpo);
+  return Number.isFinite(numero) ? numero : null;
+}
+function atualizarCarrinho() {
+  const quantidade = carrinho.reduce((soma,item) => soma + item.quantidade, 0);
+  document.getElementById("contador-carrinho").textContent = quantidade;
+  const area = document.getElementById("itens-carrinho");
+  if (!carrinho.length) {
+    area.innerHTML = '<div class="carrinho-vazio">🛍️<p>Seu carrinho está vazio.</p><small>Adicione produtos para montar seu pedido.</small></div>';
+  } else {
+    area.innerHTML = carrinho.map((item,indice) => '<div class="item-carrinho"><div><div class="item-carrinho-nome">'+escapar(item.nome)+'</div><small>'+ (item.preco === null ? 'Preço a consultar' : moeda(item.preco)) +'</small><div class="quantidade"><button type="button" data-acao="menos" data-indice="'+indice+'">−</button><span>'+item.quantidade+'</span><button type="button" data-acao="mais" data-indice="'+indice+'">+</button></div><button class="remover-item" type="button" data-acao="remover" data-indice="'+indice+'">Remover</button></div><strong>'+(item.preco === null ? 'A consultar' : moeda(item.preco * item.quantidade))+'</strong></div>').join("");
+  }
+  const total = carrinho.reduce((soma,item) => soma + (item.preco === null ? 0 : item.preco * item.quantidade), 0);
+  document.getElementById("total-carrinho").textContent = moeda(total);
+}
+document.getElementById("lista-produtos").addEventListener("click", event => {
+  const botao = event.target.closest(".adicionar");
+  if (!botao) return;
+  const id = botao.dataset.id;
+  const existente = carrinho.find(item => item.id === id);
+  if (existente) existente.quantidade++;
+  else carrinho.push({id,nome:botao.dataset.nome,preco:precoNumerico(botao.dataset.preco),quantidade:1});
+  atualizarCarrinho();
+  const textoOriginal = botao.textContent;
+  botao.textContent = "Adicionado ✓";
+  setTimeout(() => { botao.textContent = textoOriginal; }, 1000);
+});
+document.getElementById("itens-carrinho").addEventListener("click", event => {
+  const botao = event.target.closest("button[data-acao]");
+  if (!botao) return;
+  const indice = Number(botao.dataset.indice);
+  const item = carrinho[indice];
+  if (!item) return;
+  if (botao.dataset.acao === "mais") item.quantidade++;
+  if (botao.dataset.acao === "menos") item.quantidade--;
+  if (botao.dataset.acao === "remover" || item.quantidade <= 0) carrinho.splice(indice,1);
+  atualizarCarrinho();
+});
+const fundoCarrinho = document.getElementById("carrinho-fundo");
+document.getElementById("abrir-carrinho").addEventListener("click", () => { fundoCarrinho.classList.add("aberto"); fundoCarrinho.setAttribute("aria-hidden","false"); });
+function fecharCarrinho() { fundoCarrinho.classList.remove("aberto"); fundoCarrinho.setAttribute("aria-hidden","true"); }
+document.getElementById("fechar-carrinho").addEventListener("click",fecharCarrinho);
+fundoCarrinho.addEventListener("click",event => { if (event.target === fundoCarrinho) fecharCarrinho(); });
+document.getElementById("finalizar-pedido").addEventListener("click",() => {
+  if (!carrinho.length) { alert("Adicione pelo menos um produto ao carrinho."); return; }
+  const linhas = carrinho.map(item => '- '+item.quantidade+'x '+item.nome+' — '+(item.preco === null ? 'preço a consultar' : moeda(item.preco * item.quantidade)));
+  const total = carrinho.reduce((soma,item) => soma + (item.preco === null ? 0 : item.preco * item.quantidade),0);
+  const temPrecoPendente = carrinho.some(item => item.preco === null);
+  const mensagem = 'Olá! Gostaria de fazer este pedido na Ribeiro Festa:\n\n'+linhas.join('\n')+'\n\nTotal dos itens com preço informado: '+moeda(total)+(temPrecoPendente ? '\nHá produto(s) com preço a confirmar.' : '')+'\n\nPagamento: Pix.\nEntrega: gostaria de combinar retirada na loja ou Uber Flash.';
+  window.open('https://wa.me/'+WHATSAPP_LOJA+'?text='+encodeURIComponent(mensagem),'_blank','noopener');
+});
+atualizarCarrinho();
+
 carregarProdutos();
 </script>
 
