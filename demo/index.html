@@ -692,7 +692,7 @@
             if (!item) return;
             item.qtd += delta;
             if (item.qtd <= 0) {
-                carrinho = carrinho.filter(i => i.id !== id);
+                carrinho = carrinho.filter(i => i.chave !== chave);
             }
             atualizarCarrinho();
         }
