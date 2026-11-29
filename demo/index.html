@@ -6,21 +6,21 @@
 <title>Ribeiro Festa | Sua festa começa aqui</title>
 <style>
 :root {
-  --rosa:#f7e7ee;
-  --rosa-forte:#cf86a4;
-  --lilas:#eee7f5;
-  --dourado:#c5a46d;
-  --texto:#514650;
+  --rosa:#fff3f1;
+  --rosa-forte:#E63946;
+  --lilas:#FFF3CD;
+  --dourado:#FFB703;
+  --texto:#2B2D42;
   --branco:#fff;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{
   font-family:Arial,sans-serif;
-  background:#fffafd;
+  background:#FFFDF9;
   color:var(--texto);
 }
 .topo{
-  background:#56384f;color:#fff;
+  background:linear-gradient(120deg,#E63946,#D62828);color:#fff;
   text-align:center;
   padding:9px;
   font-size:12px;
@@ -41,11 +41,11 @@ header{
   font-family:Georgia,serif;
   font-size:27px;
   font-weight:normal;
-  color:#76516b;
+  color:#E63946;
   text-decoration:none;
   letter-spacing:.2px;
 }
-.logo span{color:#bd7895}
+.logo span{color:#E63946}
 .logo .logo-nome span{color:#bd7895}
 nav{display:flex;gap:20px;flex-wrap:wrap}
 nav a{
@@ -56,7 +56,7 @@ nav a{
 nav a:hover{color:var(--rosa-forte)}
 .botao{
   display:inline-block;
-  background:#c982a0;
+  background:#E63946;
   color:white;
   padding:12px 22px;
   border-radius:25px;
@@ -68,7 +68,7 @@ nav a:hover{color:var(--rosa-forte)}
   width:92%;
   min-height:340px;
   border-radius:20px;
-  background:linear-gradient(90deg,rgba(248,231,239,.97),rgba(238,231,245,.82)),url("https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1500&q=80") center/cover;
+  background:linear-gradient(100deg,rgba(255,253,249,.96),rgba(255,243,205,.78)),url("https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1500&q=80") center/cover;
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -121,7 +121,7 @@ nav a:hover{color:var(--rosa-forte)}
   padding:25px 10px;
   box-shadow:0 5px 18px #eadce455;
 }
-.categoria .icone{font-size:38px;margin-bottom:12px}
+.categoria:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(43,45,66,.10)}\n.categoria .icone{font-size:38px;margin-bottom:12px;color:#E63946}
 .categoria h3{font-size:14px;font-weight:normal}
 .produtos{
   display:grid;
@@ -142,11 +142,11 @@ nav a:hover{color:var(--rosa-forte)}
   align-items:center;
   justify-content:center;
   font-size:65px;
-  background:linear-gradient(140deg,#f9e8ef,#eee9fa);
+  background:linear-gradient(140deg,#fff3f1,#fff3cd);
 }
 .selo-ilustrativa{position:absolute;bottom:8px;right:8px;background:#ffffffdf;color:#78616c;border-radius:12px;padding:4px 8px;font-size:9px}\n.info{padding:16px}
 .info h3{font-size:14px;margin-bottom:9px}
-.preco{color:#bd7895;font-size:18px;font-weight:bold}
+.preco{color:#E63946;font-size:18px;font-weight:bold}
 .info small{display:block;color:#9c8b94;margin:8px 0 13px}
 .info a{
   display:block;
@@ -163,7 +163,7 @@ nav a:hover{color:var(--rosa-forte)}
   padding:35px 20px;
   border-radius:18px;
   text-align:center;
-  background:linear-gradient(120deg,#f4e7ef,#eee8f8);border:1px solid #ead9e4;
+  background:linear-gradient(120deg,#fff3f1,#fff3cd);border:1px solid #f3dfb1;
 }
 .faixa h2{
   font-family:Georgia,serif;
@@ -203,16 +203,16 @@ footer .logo{margin-bottom:10px}
 }
 
 /* Carrinho de compras */
-.adicionar{width:100%;margin-top:10px;padding:11px;border:0;border-radius:22px;background:#bd7895;color:#fff;font-size:13px;cursor:pointer}
+.adicionar{width:100%;margin-top:10px;padding:11px;border:0;border-radius:22px;background:#E63946;color:#fff;font-size:13px;cursor:pointer}
 .adicionar:active,.carrinho-flutuante:active{transform:scale(.98)}
-.carrinho-flutuante{position:fixed;right:18px;bottom:18px;z-index:20;border:0;border-radius:28px;padding:14px 20px;background:#56384f;color:#fff;box-shadow:0 5px 22px #38203844;font-size:14px;cursor:pointer}
-.carrinho-flutuante strong{background:#fff;color:#56384f;border-radius:20px;padding:2px 7px;margin-left:5px}
+.carrinho-flutuante{position:fixed;right:18px;bottom:18px;z-index:20;border:0;border-radius:28px;padding:14px 20px;background:#2B2D42;color:#fff;box-shadow:0 5px 22px #38203844;font-size:14px;cursor:pointer}
+.carrinho-flutuante strong{background:#FFB703;color:#2B2D42;border-radius:20px;padding:2px 7px;margin-left:5px}
 .carrinho-fundo{display:none;position:fixed;inset:0;background:#21152288;z-index:30;align-items:flex-end;justify-content:center}
 .carrinho-fundo.aberto{display:flex}
 .carrinho-painel{background:#fffafd;width:min(100%,520px);max-height:85vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px;box-shadow:0 -8px 30px #0002}
 .carrinho-topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
 .carrinho-topo h2{font:normal 25px Georgia,serif}
-.fechar-carrinho{border:0;background:#f3e7ee;border-radius:50%;width:36px;height:36px;font-size:20px;cursor:pointer}
+.fechar-carrinho{border:0;background:#fff3cd;border-radius:50%;width:36px;height:36px;font-size:20px;cursor:pointer}
 .item-carrinho{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #eee2e9}
 .item-carrinho-nome{font-size:14px;font-weight:bold}
 .item-carrinho small{display:block;color:#8c7a85;margin-top:5px}
@@ -220,7 +220,7 @@ footer .logo{margin-bottom:10px}
 .quantidade button{border:1px solid #e4cbd7;background:white;border-radius:50%;width:27px;height:27px;cursor:pointer;color:#87556e}
 .remover-item{border:0;background:none;color:#a65b75;font-size:12px;cursor:pointer;margin-top:6px}
 .carrinho-total{display:flex;justify-content:space-between;font-size:18px;font-weight:bold;padding:18px 0}
-.finalizar-pedido{width:100%;border:0;border-radius:25px;background:#c5a46d;color:white;padding:14px;font-size:15px;font-weight:bold;cursor:pointer}
+.finalizar-pedido{width:100%;border:0;border-radius:25px;background:#FFB703;color:#2B2D42;padding:14px;font-size:15px;font-weight:bold;cursor:pointer}
 .carrinho-vazio{text-align:center;padding:30px 10px;color:#887985}
 .carrinho-observacao{text-align:center;color:#897b83;font-size:11px;margin-top:10px}
 @media(max-width:700px){.carrinho-flutuante{right:12px;bottom:12px}.carrinho-painel{padding:18px}}
