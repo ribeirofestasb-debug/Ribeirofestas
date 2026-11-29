@@ -461,8 +461,19 @@
             const categoriasBanco = [...new Set(produtos.map(p => p.categoria).filter(Boolean))];
             const categoriasFixas = ["Balões", "Decoração", "Descartáveis", "Velas e Topos", "Lembrancinhas"];
             const categorias = [...new Set([...categoriasFixas, ...categoriasBanco])];
-            menu.innerHTML = '<button class="cat-btn ativo" onclick="filtrarCategoria(\'Todos\', this)">Todos</button>' +
-                categorias.map(cat => '<button class="cat-btn" onclick="filtrarCategoria(' + JSON.stringify(cat).replace(/</g, "\\u003c") + ', this)">' + cat + '</button>').join("");
+            menu.innerHTML = "";
+            const todos = document.createElement("button");
+            todos.className = "cat-btn ativo";
+            todos.textContent = "Todos";
+            todos.addEventListener("click", () => filtrarCategoria("Todos", todos));
+            menu.appendChild(todos);
+            categorias.forEach(cat => {
+                const botao = document.createElement("button");
+                botao.className = "cat-btn";
+                botao.textContent = cat;
+                botao.addEventListener("click", () => filtrarCategoria(cat, botao));
+                menu.appendChild(botao);
+            });
         }
 
         // CONFIGURAÇÃO DO WHATSAPP DA LOJA (Edite com o número real com 55 + DDD + Número)
