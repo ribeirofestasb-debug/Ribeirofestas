@@ -440,6 +440,11 @@
                 <label>📏 Tamanhos disponíveis (separe por vírgula)</label>
                 <input type="text" id="adminTamanhos" placeholder="Ex.: Pequeno, Médio, Grande ou Nº 5, Nº 7, Nº 9">
             </div>
+            <div class="form-grupo">
+                <label>📦 Quantidade em estoque</label>
+                <input type="number" min="0" step="1" id="adminQuantidadeEstoque" placeholder="Ex.: 25" value="0">
+                <small style="display:block;color:#666;margin-top:5px;">Informe quantas unidades estão disponíveis na loja. Este controle é local e ainda não sincroniza com o sistema de estoque.</small>
+            </div>
             <small style="display:block;color:#666;margin-top:8px;">As opções serão exibidas para o cliente escolher antes de adicionar ao carrinho. O estoque ainda não é sincronizado com o sistema da loja.</small>
             <div class="form-grupo">
                 <label>📷 Foto do produto</label>
@@ -856,7 +861,7 @@
         function montarLinhaProdutoAdmin(p, incluirBusca = false) {
             return `
                 <div class="admin-item" style="gap:8px;flex-wrap:wrap;">
-                    <span style="flex:1;min-width:180px;"><strong>${p.nome}</strong> (${p.categoria}) - ${formatarMoeda(p.preco)}<br><small style="color:#666;">Cores: ${(p.cores || []).join(", ") || "Não cadastradas"} | Tamanhos: ${(p.tamanhos || []).join(", ") || "Não cadastrados"}</small></span>
+                    <span style="flex:1;min-width:180px;"><strong>${p.nome}</strong> (${p.categoria}) - ${formatarMoeda(p.preco)}<br><small style="color:#666;">Cores: ${(p.cores || []).join(", ") || "Não cadastradas"} | Tamanhos: ${(p.tamanhos || []).join(", ") || "Não cadastrados"} | Estoque: ${Number.isInteger(Number(p.quantidadeEstoque)) ? Number(p.quantidadeEstoque) : 0} un.</small></span>
                     <div style="display:flex;gap:6px;">
                         <button type="button" class="btn-add" style="width:auto;padding:7px 11px;" onclick="editarProduto(${p.id})">Editar</button>
                         <button class="btn-excluir" onclick="removerProduto(${p.id})">Excluir</button>
@@ -894,6 +899,7 @@
             document.getElementById("adminPreco").value = p.preco ?? "";
             document.getElementById("adminCores").value = (p.cores || []).join(", ");
             document.getElementById("adminTamanhos").value = (p.tamanhos || []).join(", ");
+            document.getElementById("adminQuantidadeEstoque").value = Number.isInteger(Number(p.quantidadeEstoque)) ? Number(p.quantidadeEstoque) : 0;
             document.getElementById("adminImg").value = p.img || "";
             document.getElementById("adminProdutoEditando").value = String(p.id);
             document.getElementById("btnSalvarProduto").textContent = "💾 Salvar Alterações";
@@ -954,9 +960,14 @@
             const img = document.getElementById("adminImg").value.trim() || "🎈";
             const cores = document.getElementById("adminCores").value.split(",").map(v => v.trim()).filter(Boolean);
             const tamanhos = document.getElementById("adminTamanhos").value.split(",").map(v => v.trim()).filter(Boolean);
+            const quantidadeEstoque = Number(document.getElementById("adminQuantidadeEstoque").value);
 
             if (!nome || isNaN(preco) || preco <= 0) {
                 alert("Preencha o nome e um preço válido.");
+                return;
+            }
+            if (!Number.isInteger(quantidadeEstoque) || quantidadeEstoque < 0) {
+                alert("Informe uma quantidade inteira igual ou maior que zero.");
                 return;
             }
 
@@ -968,10 +979,10 @@
                     cancelarEdicaoProduto();
                     return;
                 }
-                produtos[indice] = { ...produtos[indice], nome, categoria, preco, img, cores, tamanhos };
+                produtos[indice] = { ...produtos[indice], nome, categoria, preco, img, cores, tamanhos, quantidadeEstoque };
                 cancelarEdicaoProduto();
             } else {
-                produtos.push({ id: Date.now(), nome, categoria, preco, img, cores, tamanhos, estoque: { origem: "local", sincronizado: false, variacoes: [] } });
+                produtos.push({ id: Date.now(), nome, categoria, preco, img, cores, tamanhos, quantidadeEstoque, estoque: { origem: "local", sincronizado: false, variacoes: [] } });
             }
             salvarProdutos();
             renderizarProdutos();
@@ -981,6 +992,7 @@
             document.getElementById("adminPreco").value = "";
             document.getElementById("adminCores").value = "";
             document.getElementById("adminTamanhos").value = "";
+            document.getElementById("adminQuantidadeEstoque").value = "0";
             document.getElementById("adminImg").value = "";
             document.getElementById("adminFoto").value = "";
             document.getElementById("previewFotoProduto").innerHTML = "";
