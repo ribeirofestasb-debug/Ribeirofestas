@@ -37,11 +37,16 @@ header{
   border-bottom:1px solid #f1e5eb;
 }
 .logo{
+  display:inline-block;
   font-family:Georgia,serif;
   font-size:27px;
+  font-weight:normal;
   color:#bd7895;
+  text-decoration:none;
+  letter-spacing:.2px;
 }
-.logo span{color:var(--dourado)}
+.logo span{color:#bd7895}
+.logo .logo-nome span{color:#bd7895}
 nav{display:flex;gap:20px;flex-wrap:wrap}
 nav a{
   text-decoration:none;
@@ -217,16 +222,7 @@ footer .logo{margin-bottom:10px}
 </div>
 
 <header>
-  <a class="logo" href="#inicio" aria-label="Ribeiro Festa - Início">
-    <svg viewBox="0 0 100 90" role="img" aria-label="Laço decorativo">
-      <defs><linearGradient id="lacoRosa" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8c6d8"/><stop offset="1" stop-color="#cf7fa2"/></linearGradient><linearGradient id="lacoOuro" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5dfaa"/><stop offset="1" stop-color="#b88b49"/></linearGradient></defs>
-      <path d="M49 37 C31 4 5 9 13 34 C19 51 37 49 49 43 C61 49 81 51 87 34 C95 9 69 4 51 37" fill="url(#lacoRosa)" stroke="url(#lacoOuro)" stroke-width="2.5"/>
-      <path d="M47 42 C35 55 31 72 28 84 L48 70 L52 45 M53 42 C65 55 69 72 72 84 L52 70 L48 45" fill="url(#lacoRosa)" stroke="url(#lacoOuro)" stroke-width="2"/>
-      <rect x="43" y="32" width="14" height="16" rx="5" fill="url(#lacoOuro)"/>
-      <path d="M12 59 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z M88 57 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z" fill="#d7b77b"/>
-    </svg>
-    <span><span class="logo-nome">Ribeiro <span>Festa</span></span><span class="logo-tag">ARTIGOS PARA FESTAS</span></span>
-  </a>
+  <a class="logo" href="#inicio" aria-label="Ribeiro Festa - Início">Ribeiro Festa</a>
   <nav>
     <a href="#inicio">Início</a>
     <a href="#categorias">Categorias</a>
@@ -293,7 +289,7 @@ footer .logo{margin-bottom:10px}
 </section>
 
 <footer>
-  <div class="logo"><span class="logo-nome">Ribeiro <span>Festa</span></span></div>
+  <div class="logo">Ribeiro Festa</div>
   <p>Artigos para festas e momentos especiais.</p>
   <p>WhatsApp: (21) 99282-6130</p>
   <p>✨ Será um prazer fazer parte da sua festa! ✨</p>
