@@ -314,7 +314,7 @@ function imagemIlustrativa(nome, categoria) {
   return "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=900&q=80";
 }
 function carregarImagemIlustrativa(foto, nome, categoria) {
-  if (typeof foto === "string" && /^https?:\\/\\//i.test(foto)) return '<img src="' + escapar(foto) + '" alt="' + escapar(nome) + '" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.innerHTML=\'<span>🎀</span>\'">';
+  if (typeof foto === "string" && (foto.startsWith("https://") || foto.startsWith("http://"))) return '<img src="' + escapar(foto) + '" alt="' + escapar(nome) + '" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.innerHTML=\'<span>🎀</span>\'">';
   const src = imagemIlustrativa(nome, categoria);
   return '<img src="' + src + '" alt="Imagem ilustrativa de ' + escapar(nome) + '" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.innerHTML=\'<span>🎀</span>\'"><span class="selo-ilustrativa">Imagem ilustrativa</span>';
 }
