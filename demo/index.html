@@ -259,6 +259,30 @@
             cursor: pointer;
         }
 
+        /* Painel Admin em duas colunas */
+        #modalAdmin .modal-content {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 14px;
+        }
+        #modalAdmin .modal-header,
+        #modalAdmin > .modal-content > .form-grupo:first-of-type,
+        #modalAdmin > .modal-content > #previewFotoProduto,
+        #modalAdmin > .modal-content > .btn-add,
+        #modalAdmin > .modal-content > h3,
+        #modalAdmin > .modal-content > h4,
+        #modalAdmin > .modal-content > p,
+        #modalAdmin > .modal-content > #listaAdmin,
+        #modalAdmin > .modal-content > #listaPagamentosAdmin,
+        #modalAdmin > .modal-content > hr,
+        #modalAdmin > .modal-content > .box-exportar {
+            grid-column: 1 / -1;
+        }
+        #modalAdmin .form-grupo { min-width: 0; margin-top: 8px; }
+        #modalAdmin .form-grupo input,
+        #modalAdmin .form-grupo select { min-width: 0; }
+        #modalAdmin .admin-item { gap: 10px; }
+
         /* Lista Admin */
         .admin-item {
             display: flex; justify-content: space-between; align-items: center;
