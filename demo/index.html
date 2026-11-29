@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ribeiro Festa | Sua festa começa aqui</title>
+<style>
+:root {
+  --rosa:#f8e8ef;
+  --rosa-forte:#d98ba9;
+  --lilas:#eee8f8;
+  --dourado:#c5a46d;
+  --texto:#514650;
+  --branco:#fff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Arial,sans-serif;
+  background:#fffafd;
+  color:var(--texto);
+}
+.topo{
+  background:#f5e6ed;
+  text-align:center;
+  padding:9px;
+  font-size:12px;
+  letter-spacing:1px;
+}
+header{
+  background:white;
+  padding:18px 5%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:15px;
+  border-bottom:1px solid #f1e5eb;
+}
+.logo{
+  font-family:Georgia,serif;
+  font-size:27px;
+  color:#bd7895;
+}
+.logo span{color:var(--dourado)}
+nav{display:flex;gap:20px;flex-wrap:wrap}
+nav a{
+  text-decoration:none;
+  color:var(--texto);
+  font-size:13px;
+}
+nav a:hover{color:var(--rosa-forte)}
+.botao{
+  display:inline-block;
+  background:#c982a0;
+  color:white;
+  padding:12px 22px;
+  border-radius:25px;
+  text-decoration:none;
+  font-size:13px;
+}
+.hero{
+  margin:25px auto;
+  width:92%;
+  min-height:340px;
+  border-radius:20px;
+  background:linear-gradient(110deg,#f7e3ec,#eee7f8);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:45px 7%;
+  overflow:hidden;
+}
+.hero-texto{max-width:480px}
+.hero small{
+  color:#a77a91;
+  letter-spacing:3px;
+  text-transform:uppercase;
+}
+.hero h1{
+  font-family:Georgia,serif;
+  font-size:42px;
+  font-weight:normal;
+  line-height:1.2;
+  margin:18px 0;
+}
+.hero p{line-height:1.7;margin-bottom:24px}
+.hero-desenho{
+  font-size:110px;
+  text-align:center;
+  min-width:180px;
+}
+.secao{
+  padding:35px 5%;
+  text-align:center;
+}
+.titulo{
+  font-family:Georgia,serif;
+  font-size:30px;
+  font-weight:normal;
+  margin-bottom:10px;
+}
+.subtitulo{
+  font-size:13px;
+  color:#927f8a;
+  margin-bottom:28px;
+}
+.categorias{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:16px;
+}
+.categoria{
+  background:white;
+  border:1px solid #f1e5eb;
+  border-radius:16px;
+  padding:25px 10px;
+  box-shadow:0 5px 18px #eadce455;
+}
+.categoria .icone{font-size:38px;margin-bottom:12px}
+.categoria h3{font-size:14px;font-weight:normal}
+.produtos{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:20px;
+  text-align:left;
+}
+.produto{
+  background:white;
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 5px 20px #eadce455;
+  border:1px solid #f3e8ed;
+}
+.foto{
+  height:175px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:65px;
+  background:linear-gradient(140deg,#f9e8ef,#eee9fa);
+}
+.info{padding:16px}
+.info h3{font-size:14px;margin-bottom:9px}
+.preco{color:#bd7895;font-size:18px;font-weight:bold}
+.info small{display:block;color:#9c8b94;margin:8px 0 13px}
+.info a{
+  display:block;
+  text-align:center;
+  padding:10px;
+  border:1px solid #d99ab3;
+  color:#bd7895;
+  border-radius:20px;
+  text-decoration:none;
+  font-size:12px;
+}
+.faixa{
+  margin:30px 5%;
+  padding:35px 20px;
+  border-radius:18px;
+  text-align:center;
+  background:#f1eafa;
+}
+.faixa h2{
+  font-family:Georgia,serif;
+  font-weight:normal;
+  font-size:27px;
+  margin-bottom:10px;
+}
+.faixa p{font-size:14px;line-height:1.7}
+.info-loja{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:15px;
+  padding:20px 5% 45px;
+}
+.info-card{
+  text-align:center;
+  background:white;
+  padding:22px 12px;
+  border-radius:15px;
+  border:1px solid #f1e5eb;
+}
+.info-card div{font-size:28px;margin-bottom:10px}
+.info-card h3{font-size:14px;margin-bottom:7px}
+.info-card p{font-size:12px;color:#897b83;line-height:1.5}
+footer{
+  background:#f5e8ef;
+  padding:30px 5%;
+  text-align:center;
+  line-height:1.8;
+  font-size:13px;
+}
+footer .logo{margin-bottom:10px}
+.aviso{
+  font-size:10px;
+  color:#927f8a;
+  margin-top:15px;
+}
+@media(max-width:700px){
+  header{justify-content:center;text-align:center}
+  nav{justify-content:center;width:100%;gap:13px}
+  .hero{padding:30px 22px;min-height:300px}
+  .hero h1{font-size:32px}
+  .hero-desenho{font-size:65px;min-width:90px}
+  .categorias{grid-template-columns:repeat(2,1fr)}
+  .produtos{grid-template-columns:repeat(2,1fr);gap:12px}
+  .foto{height:135px;font-size:50px}
+  .info{padding:12px}
+  .info-loja{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="topo">
+  ✨ TUDO PARA DEIXAR SUA FESTA AINDA MAIS ESPECIAL ✨
+</div>
+
+<header>
+  <div class="logo">Ribeiro <span>Festa</span></div>
+  <nav>
+    <a href="#inicio">Início</a>
+    <a href="#categorias">Categorias</a>
+    <a href="#produtos">Produtos</a>
+    <a href="#contato">Contato</a>
+  </nav>
+  <a class="botao" href="https://wa.me/5521992826130">Fale conosco</a>
+</header>
+
+<section class="hero" id="inicio">
+  <div class="hero-texto">
+    <small>Bem-vindo à Ribeiro Festa</small>
+    <h1>Momentos especiais começam com uma linda festa!</h1>
+    <p>Encontre artigos, decoração e detalhes encantadores para celebrar cada momento.</p>
+    <a class="botao" href="#produtos">Conheça nossos produtos</a>
+  </div>
+  <div class="hero-desenho">🎀🎂✨</div>
+</section>
+
+<section class="secao" id="categorias">
+  <h2 class="titulo">Explore nossas categorias</h2>
+  <p class="subtitulo">Tudo o que você precisa para sua comemoração.</p>
+
+  <div class="categorias">
+    <div class="categoria"><div class="icone">🎈</div><h3>Balões</h3></div>
+    <div class="categoria"><div class="icone">🎂</div><h3>Decoração</h3></div>
+    <div class="categoria"><div class="icone">🎁</div><h3>Lembrancinhas</h3></div>
+    <div class="categoria"><div class="icone">✨</div><h3>Descartáveis</h3></div>
+  </div>
+</section>
+
+<section class="secao" id="produtos">
+  <h2 class="titulo">Produtos em destaque</h2>
+  <p class="subtitulo">Inspirações para deixar sua festa inesquecível.</p>
+
+  <div class="produtos">
+
+    <article class="produto">
+      <div class="foto">🎈</div>
+      <div class="info">
+        <h3>Kit de Balões Decorativos</h3>
+        <div class="preco">Consulte o preço</div>
+        <small>Uma decoração cheia de charme.</small>
+        <a href="https://wa.me/5521992826130">Consultar pelo WhatsApp</a>
+      </div>
+    </article>
+
+    <article class="produto">
+      <div class="foto">🎂</div>
+      <div class="info">
+        <h3>Topo de Bolo</h3>
+        <div class="preco">Consulte o preço</div>
+        <small>Um detalhe especial para o bolo.</small>
+        <a href="https://wa.me/5521992826130">Consultar pelo WhatsApp</a>
+      </div>
+    </article>
+
+    <article class="produto">
+      <div class="foto">🎀</div>
+      <div class="info">
+        <h3>Itens para Decoração</h3>
+        <div class="preco">Consulte o preço</div>
+        <small>Detalhes que fazem a diferença.</small>
+        <a href="https://wa.me/5521992826130">Consultar pelo WhatsApp</a>
+      </div>
+    </article>
+
+    <article class="produto">
+      <div class="foto">🎁</div>
+      <div class="info">
+        <h3>Artigos para Lembrancinhas</h3>
+        <div class="preco">Consulte o preço</div>
+        <small>Carinho em cada pequeno detalhe.</small>
+        <a href="https://wa.me/5521992826130">Consultar pelo WhatsApp</a>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<section class="faixa">
+  <h2>Seu momento merece ser inesquecível!</h2>
+  <p>Conte com a Ribeiro Festa para encontrar tudo o que sua comemoração precisa.</p>
+</section>
+
+<section class="info-loja" id="contato">
+  <div class="info-card">
+    <div>💳</div>
+    <h3>Pagamento via Pix</h3>
+    <p>Consulte as informações para pagamento pelo WhatsApp.</p>
+  </div>
+
+  <div class="info-card">
+    <div>🛍️</div>
+    <h3>Retirada na loja</h3>
+    <p>Faça seu pedido e combine a retirada.</p>
+  </div>
+
+  <div class="info-card">
+    <div>🛵</div>
+    <h3>Uber Flash</h3>
+    <p>O cliente solicita e paga a corrida de entrega.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="logo">Ribeiro <span>Festa</span></div>
+  <p>Artigos para festas e momentos especiais.</p>
+  <p>WhatsApp: (21) 99282-6130</p>
+  <p>✨ Será um prazer fazer parte da sua festa! ✨</p>
+  <div class="aviso">
+    Demonstração visual. Produtos, preços e pedidos ainda não estão conectados ao sistema da loja.
+  </div>
+</footer>
+
+</body>
+</html>
