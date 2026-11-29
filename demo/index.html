@@ -259,29 +259,26 @@
             cursor: pointer;
         }
 
-        /* Painel Admin em duas colunas */
-        #modalAdmin .modal-content {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px 14px;
+        /* Abas do painel administrativo */
+        #modalAdmin .modal-content { display: block; }
+        #modalAdmin .admin-tabs {
+            display: flex; gap: 8px; margin: 16px 0;
+            border-bottom: 1px solid #eee; padding-bottom: 10px;
         }
-        #modalAdmin .modal-header,
-        #modalAdmin > .modal-content > .form-grupo:first-of-type,
-        #modalAdmin > .modal-content > #previewFotoProduto,
-        #modalAdmin > .modal-content > .btn-add,
-        #modalAdmin > .modal-content > h3,
-        #modalAdmin > .modal-content > h4,
-        #modalAdmin > .modal-content > p,
-        #modalAdmin > .modal-content > #listaAdmin,
-        #modalAdmin > .modal-content > #listaPagamentosAdmin,
-        #modalAdmin > .modal-content > hr,
-        #modalAdmin > .modal-content > .box-exportar {
-            grid-column: 1 / -1;
+        #modalAdmin .admin-tab {
+            flex: 1; min-width: 0; padding: 10px 6px; border: 1px solid #ddd;
+            border-radius: 9px; background: #f7f7f7; color: var(--texto);
+            font-size: .82rem; font-weight: 700; cursor: pointer;
         }
-        #modalAdmin .form-grupo { min-width: 0; margin-top: 8px; }
-        #modalAdmin .form-grupo input,
-        #modalAdmin .form-grupo select { min-width: 0; }
-        #modalAdmin .admin-item { gap: 10px; }
+        #modalAdmin .admin-tab.ativo {
+            background: var(--primaria); color: white; border-color: var(--primaria);
+        }
+        #modalAdmin .admin-pane { display: none; }
+        #modalAdmin .admin-pane.ativo { display: block; }
+        #modalAdmin .admin-pane .form-grupo { margin-top: 14px; }
+        @media(max-width:360px) {
+            #modalAdmin .admin-tab { font-size: .74rem; padding: 9px 3px; }
+        }
 
         /* Lista Admin */
         .admin-item {
@@ -384,6 +381,12 @@
                 <button class="fechar" onclick="fecharModal('modalAdmin')">&times;</button>
             </div>
 
+            <div class="admin-tabs" role="tablist" aria-label="Seções do administrador">
+                <button type="button" class="admin-tab ativo" role="tab" aria-selected="true" onclick="abrirAbaAdmin('loja', this)">🏪 Loja</button>
+                <button type="button" class="admin-tab" role="tab" aria-selected="false" onclick="abrirAbaAdmin('produtos', this)">🎈 Produtos</button>
+                <button type="button" class="admin-tab" role="tab" aria-selected="false" onclick="abrirAbaAdmin('pagamentos', this)">💳 Pagamentos</button>
+            </div>
+            <section class="admin-pane ativo" id="abaAdmin-loja">
             <div class="form-grupo">
                 <label>📲 WhatsApp da loja (com DDD)</label>
                 <input type="tel" id="adminWhatsApp" placeholder="Ex.: 5521991234567">
@@ -391,6 +394,8 @@
                 <button class="btn-add" style="margin-top:8px;" onclick="salvarWhatsApp()">Salvar número do WhatsApp</button>
             </div>
 
+            </section>
+            <section class="admin-pane" id="abaAdmin-produtos">
             <div class="form-grupo">
                 <label>Nome do Produto</label>
                 <input type="text" id="adminNome" placeholder="Ex: Pacote Balão Látex Nº 9 (50 un)">
@@ -422,6 +427,8 @@
             <h4 style="margin-top: 20px; margin-bottom: 8px;">Produtos Cadastrados</h4>
             <div id="listaAdmin"></div>
 
+            </section>
+            <section class="admin-pane" id="abaAdmin-pagamentos">
             <hr style="margin:22px 0; border:0; border-top:1px solid #eee;">
             <h3>💳 Cadastro de meios de pagamento</h3>
             <p style="font-size:0.82rem; color:#666; margin-top:5px;">Cadastre, altere ou exclua as formas de pagamento que aparecerão para o cliente na finalização do pedido.</p>
@@ -433,6 +440,7 @@
             <h4 style="margin-top:18px; margin-bottom:8px;">Formas cadastradas</h4>
             <div id="listaPagamentosAdmin"></div>
 
+            </section>
             <div class="box-exportar">
                 <strong>💡 Dica:</strong> As alterações feitas aqui ficam salvas no navegador deste aparelho.
             </div>
@@ -769,6 +777,20 @@
             WHATSAPP_LOJA = numero;
             localStorage.setItem("ribeiro_festa_whatsapp", numero);
             alert("Número do WhatsApp salvo com sucesso!");
+        }
+
+        function abrirAbaAdmin(nome, botao) {
+            document.querySelectorAll('#modalAdmin .admin-pane').forEach(p => p.classList.remove('ativo'));
+            document.querySelectorAll('#modalAdmin .admin-tab').forEach(b => {
+                b.classList.remove('ativo');
+                b.setAttribute('aria-selected', 'false');
+            });
+            const painel = document.getElementById('abaAdmin-' + nome);
+            if (painel) painel.classList.add('ativo');
+            if (botao) {
+                botao.classList.add('ativo');
+                botao.setAttribute('aria-selected', 'true');
+            }
         }
 
         function abrirAdmin() {
