@@ -262,22 +262,39 @@
         /* Abas do painel administrativo */
         #modalAdmin .modal-content { display: block; }
         #modalAdmin .admin-tabs {
-            display: flex; gap: 8px; margin: 16px 0;
-            border-bottom: 1px solid #eee; padding-bottom: 10px;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            margin: 16px 0 18px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #eee;
         }
         #modalAdmin .admin-tab {
-            flex: 1; min-width: 0; padding: 10px 6px; border: 1px solid #ddd;
-            border-radius: 9px; background: #f7f7f7; color: var(--texto);
-            font-size: .82rem; font-weight: 700; cursor: pointer;
+            min-width: 0;
+            min-height: 46px;
+            padding: 10px 5px;
+            border: 1px solid #eadfe0;
+            border-radius: 10px;
+            background: #fff8f7;
+            color: var(--texto);
+            font-size: .82rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background .2s, color .2s, border-color .2s;
         }
         #modalAdmin .admin-tab.ativo {
-            background: var(--primaria); color: white; border-color: var(--primaria);
+            background: var(--primaria);
+            color: white;
+            border-color: var(--primaria);
+            box-shadow: 0 3px 8px rgba(230,57,70,.2);
         }
         #modalAdmin .admin-pane { display: none; }
         #modalAdmin .admin-pane.ativo { display: block; }
         #modalAdmin .admin-pane .form-grupo { margin-top: 14px; }
         @media(max-width:360px) {
-            #modalAdmin .admin-tab { font-size: .74rem; padding: 9px 3px; }
+            #modalAdmin .admin-tabs { gap: 5px; }
+            #modalAdmin .admin-tab { font-size: .72rem; padding: 9px 2px; }
         }
 
         /* Lista Admin */
