@@ -402,6 +402,7 @@
                 <button type="button" class="admin-tab ativo" role="tab" aria-selected="true" onclick="abrirAbaAdmin('loja', this)">🏪 Loja</button>
                 <button type="button" class="admin-tab" role="tab" aria-selected="false" onclick="abrirAbaAdmin('produtos', this)">🎈 Produtos</button>
                 <button type="button" class="admin-tab" role="tab" aria-selected="false" onclick="abrirAbaAdmin('pagamentos', this)">💳 Pagamentos</button>
+                <button type="button" class="admin-tab" role="tab" aria-selected="false" onclick="abrirAbaAdmin('busca', this)">🔎 Buscar</button>
             </div>
             <section class="admin-pane ativo" id="abaAdmin-loja">
             <div class="form-grupo">
@@ -448,11 +449,22 @@
                 <label style="margin-top:10px;">Ou use um emoji/link de imagem</label>
                 <input type="text" id="adminImg" placeholder="Ex.: 🎈 ou https://...">
             </div>
-            <button class="btn-add" style="margin-top: 12px;" onclick="adicionarProduto()">+ Adicionar Produto</button>
+            <button class="btn-add" id="btnSalvarProduto" style="margin-top: 12px;" onclick="adicionarProduto()">+ Adicionar Produto</button>
+            <input type="hidden" id="adminProdutoEditando" value="">
 
             <h4 style="margin-top: 20px; margin-bottom: 8px;">Produtos Cadastrados</h4>
             <div id="listaAdmin"></div>
 
+            </section>
+            <section class="admin-pane" id="abaAdmin-busca">
+                <div class="form-grupo">
+                    <label for="buscaProdutoAdmin">🔎 Buscar produto pelo nome</label>
+                    <input type="search" id="buscaProdutoAdmin" placeholder="Digite o nome do produto..." oninput="buscarProdutoAdmin()">
+                    <small style="display:block;color:#666;margin-top:5px;">Digite parte do nome para localizar rapidamente e editar o cadastro.</small>
+                </div>
+                <div id="resultadosBuscaAdmin" style="margin-top:14px;">
+                    <p style="color:#777;font-size:.88rem;">Digite o nome de um produto para começar a busca.</p>
+                </div>
             </section>
             <section class="admin-pane" id="abaAdmin-pagamentos">
             <hr style="margin:22px 0; border:0; border-top:1px solid #eee;">
@@ -841,14 +853,58 @@
             }
         }
 
+        function montarLinhaProdutoAdmin(p, incluirBusca = false) {
+            return `
+                <div class="admin-item" style="gap:8px;flex-wrap:wrap;">
+                    <span style="flex:1;min-width:180px;"><strong>${p.nome}</strong> (${p.categoria}) - ${formatarMoeda(p.preco)}<br><small style="color:#666;">Cores: ${(p.cores || []).join(", ") || "Não cadastradas"} | Tamanhos: ${(p.tamanhos || []).join(", ") || "Não cadastrados"}</small></span>
+                    <div style="display:flex;gap:6px;">
+                        <button type="button" class="btn-add" style="width:auto;padding:7px 11px;" onclick="editarProduto(${p.id})">Editar</button>
+                        <button class="btn-excluir" onclick="removerProduto(${p.id})">Excluir</button>
+                    </div>
+                </div>
+            `;
+        }
+
         function renderizarAdmin() {
             const lista = document.getElementById("listaAdmin");
-            lista.innerHTML = produtos.map(p => `
-                <div class="admin-item">
-                    <span><strong>${p.nome}</strong> (${p.categoria}) - ${formatarMoeda(p.preco)}<br><small style="color:#666;">Cores: ${(p.cores || []).join(", ") || "Não cadastradas"} | Tamanhos: ${(p.tamanhos || []).join(", ") || "Não cadastrados"}</small></span>
-                    <button class="btn-excluir" onclick="removerProduto(${p.id})">Excluir</button>
-                </div>
-            `).join("");
+            lista.innerHTML = produtos.map(p => montarLinhaProdutoAdmin(p)).join("");
+            buscarProdutoAdmin();
+        }
+
+        function buscarProdutoAdmin() {
+            const campo = document.getElementById("buscaProdutoAdmin");
+            const resultados = document.getElementById("resultadosBuscaAdmin");
+            if (!campo || !resultados) return;
+            const termo = campo.value.trim().toLocaleLowerCase("pt-BR");
+            if (!termo) {
+                resultados.innerHTML = '<p style="color:#777;font-size:.88rem;">Digite o nome de um produto para começar a busca.</p>';
+                return;
+            }
+            const encontrados = produtos.filter(p => String(p.nome || "").toLocaleLowerCase("pt-BR").includes(termo));
+            resultados.innerHTML = encontrados.length
+                ? encontrados.map(p => montarLinhaProdutoAdmin(p, true)).join("")
+                : '<p style="color:#777;font-size:.88rem;">Nenhum produto encontrado com esse nome.</p>';
+        }
+
+        function editarProduto(id) {
+            const p = produtos.find(prod => prod.id === id);
+            if (!p) return;
+            document.getElementById("adminNome").value = p.nome || "";
+            document.getElementById("adminCat").value = p.categoria || "Balões";
+            document.getElementById("adminPreco").value = p.preco ?? "";
+            document.getElementById("adminCores").value = (p.cores || []).join(", ");
+            document.getElementById("adminTamanhos").value = (p.tamanhos || []).join(", ");
+            document.getElementById("adminImg").value = p.img || "";
+            document.getElementById("adminProdutoEditando").value = String(p.id);
+            document.getElementById("btnSalvarProduto").textContent = "💾 Salvar Alterações";
+            const abaProdutos = document.querySelector('#modalAdmin .admin-tab[onclick*="produtos"]');
+            abrirAbaAdmin("produtos", abaProdutos);
+            document.getElementById("adminNome").scrollIntoView({behavior:"smooth",block:"center"});
+        }
+
+        function cancelarEdicaoProduto() {
+            document.getElementById("adminProdutoEditando").value = "";
+            document.getElementById("btnSalvarProduto").textContent = "+ Adicionar Produto";
         }
 
         function carregarFotoProduto(event) {
@@ -904,7 +960,19 @@
                 return;
             }
 
-            produtos.push({ id: Date.now(), nome, categoria, preco, img, cores, tamanhos, estoque: { origem: "local", sincronizado: false, variacoes: [] } });
+            const idEdicao = document.getElementById("adminProdutoEditando").value;
+            if (idEdicao) {
+                const indice = produtos.findIndex(p => String(p.id) === idEdicao);
+                if (indice < 0) {
+                    alert("Não foi possível localizar esse produto para editar.");
+                    cancelarEdicaoProduto();
+                    return;
+                }
+                produtos[indice] = { ...produtos[indice], nome, categoria, preco, img, cores, tamanhos };
+                cancelarEdicaoProduto();
+            } else {
+                produtos.push({ id: Date.now(), nome, categoria, preco, img, cores, tamanhos, estoque: { origem: "local", sincronizado: false, variacoes: [] } });
+            }
             salvarProdutos();
             renderizarProdutos();
             renderizarAdmin();
