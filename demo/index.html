@@ -468,7 +468,12 @@
             </div>
             <div class="form-grupo">
                 <label>📏 Tamanhos disponíveis (separe por vírgula)</label>
-                <input type="text" id="adminTamanhos" placeholder="Ex.: Pequeno, Médio, Grande ou Nº 5, Nº 7, Nº 9">
+                <input type="text" id="adminTamanhos" placeholder="Ex.: Pequeno, Médio, Grande ou Nº 5, Nº 7, Nº 9" onchange="renderizarCamposEstoqueTamanhos()">
+            </div>
+            <div class="form-grupo" id="areaEstoqueTamanhos" style="display:none;">
+                <label>🔢 Estoque por número/tamanho</label>
+                <div id="camposEstoqueTamanhos"></div>
+                <small style="display:block;color:#666;margin-top:5px;">Quando um número ou tamanho chegar a zero, aparecerá como Indisponível.</small>
             </div>
             <div class="form-grupo">
                 <label>📦 Quantidade em estoque</label>
@@ -684,6 +689,7 @@
                         cores: Array.isArray(dados.cores) ? dados.cores : [],
                         tamanhos: Array.isArray(dados.tamanhos) ? dados.tamanhos : [],
                         estoqueCores: dados.estoque_cores && typeof dados.estoque_cores === "object" ? dados.estoque_cores : {},
+                        estoqueTamanhos: dados.estoque_tamanhos && typeof dados.estoque_tamanhos === "object" ? dados.estoque_tamanhos : {},
                         quantidadeEstoque: Number.isInteger(Number(registro.quantidade_estoque)) ? Number(registro.quantidade_estoque) : 0
                     };
                 });
@@ -834,6 +840,34 @@
             return mapa;
         }
 
+        function obterEstoqueTamanho(produto, tamanho) {
+            if (!produto || !tamanho) return Number(produto && produto.quantidadeEstoque || 0);
+            const mapa = produto.estoqueTamanhos || {};
+            return Object.prototype.hasOwnProperty.call(mapa, tamanho) ? Math.max(0, Number(mapa[tamanho]) || 0) : 0;
+        }
+
+        function renderizarCamposEstoqueTamanhos(valores) {
+            const tamanhos = document.getElementById("adminTamanhos").value.split(",").map(v => v.trim()).filter(Boolean);
+            const area = document.getElementById("areaEstoqueTamanhos");
+            const campos = document.getElementById("camposEstoqueTamanhos");
+            if (!tamanhos.length) { area.style.display = "none"; campos.innerHTML = ""; return; }
+            area.style.display = "block";
+            const atuais = valores || Object.fromEntries(Array.from(campos.querySelectorAll("input[data-tamanho]")).map(c => [c.dataset.tamanho, Number(c.value) || 0]));
+            campos.innerHTML = tamanhos.map((tamanho, i) => {
+                const seguro = escaparHTML(tamanho);
+                const qtd = Number.isInteger(Number(atuais[tamanho])) ? Number(atuais[tamanho]) : 0;
+                return '<div style="display:flex;align-items:center;gap:10px;margin:7px 0;">' +
+                    '<label style="flex:1;">' + seguro + '</label>' +
+                    '<input type="number" min="0" step="1" data-tamanho="' + seguro + '" id="estoqueTamanho' + i + '" value="' + qtd + '" style="max-width:110px;"></div>';
+            }).join("");
+        }
+
+        function lerEstoqueTamanhosDoFormulario() {
+            const mapa = {};
+            document.querySelectorAll("#camposEstoqueTamanhos input[data-tamanho]").forEach(campo => { mapa[campo.dataset.tamanho] = Number(campo.value); });
+            return mapa;
+        }
+
         function salvarProdutos() {
             localStorage.setItem("ribeiro_festa_produtos", JSON.stringify(produtos));
         }
@@ -847,7 +881,8 @@
                 dados: JSON.stringify({
                     id: produto.id, nome: produto.nome, categoria: produto.categoria,
                     preco: produto.preco, img: produto.img, cores: produto.cores, tamanhos: produto.tamanhos,
-                    estoque_cores: produto.estoqueCores || {}
+                    estoque_cores: produto.estoqueCores || {},
+                    estoque_tamanhos: produto.estoqueTamanhos || {}
                 }),
                 ativo: true,
                 quantidade_estoque: Number(produto.quantidadeEstoque || 0)
@@ -900,7 +935,7 @@
                             </div>
                             <div>
                                 ${prod.cores && prod.cores.length ? `<div class="form-grupo"><label>Cor</label><select id="cor-prod-${prod.id}">${prod.cores.map(c => { const q = Object.keys(prod.estoqueCores || {}).length ? obterEstoqueCor(prod, c) : Number(prod.quantidadeEstoque || 0); return `<option value="${c}" ${q <= 0 ? "disabled" : ""}>${c}${q <= 0 ? " — Indisponível" : " — " + q + " un."}</option>`; }).join("")}</select></div>` : ""}
-                                ${prod.tamanhos && prod.tamanhos.length ? `<div class="form-grupo"><label>Tamanho</label><select id="tamanho-prod-${prod.id}">${prod.tamanhos.map(t => `<option value="${t}">${t}</option>`).join("")}</select></div>` : ""}
+                                ${prod.tamanhos && prod.tamanhos.length ? `<div class="form-grupo"><label>Número / Tamanho</label><select id="tamanho-prod-${prod.id}">${prod.tamanhos.map(t => { const controla = Object.keys(prod.estoqueTamanhos || {}).length > 0; const q = controla ? obterEstoqueTamanho(prod, t) : Number(prod.quantidadeEstoque || 0); return `<option value="${t}" ${q <= 0 ? "disabled" : ""}>${t}${q <= 0 ? " — Indisponível" : controla ? " — " + q + " un." : ""}</option>`; }).join("")}</select></div>` : ""}
                                 <div class="card-price">${formatarMoeda(prod.preco)}</div>
                                 <div style="font-size:.82rem;color:#555;margin:5px 0 9px;">Disponível: <strong>${Number(prod.quantidadeEstoque || 0)} un. no total</strong></div>
                                 <button class="btn-add" id="btn-add-prod-${prod.id}" ${Number(prod.quantidadeEstoque || 0) <= 0 || (prod.cores && prod.cores.length && Object.keys(prod.estoqueCores || {}).length && !prod.cores.some(c => obterEstoqueCor(prod, c) > 0)) ? "disabled" : ""} onclick='adicionarAoCarrinho(${JSON.stringify(String(prod.id))})'>${Number(prod.quantidadeEstoque || 0) <= 0 ? "Indisponível" : "+ Adicionar"}</button>
@@ -925,10 +960,13 @@
             const tamanhoCampo = document.getElementById("tamanho-prod-" + id);
             const cor = corCampo ? corCampo.value : "";
             const tamanho = tamanhoCampo ? tamanhoCampo.value : "";
+            if (tamanho && Object.keys(prod.estoqueTamanhos || {}).length && obterEstoqueTamanho(prod, tamanho) <= 0) { alert("Este número/tamanho está indisponível."); return; }
             const chave = [id, cor, tamanho].join("|");
             const itemExistente = carrinho.find(i => i.chave === chave);
             const quantidadeNoCarrinho = carrinho.filter(i => String(i.id) === String(id) && String(i.corSelecionada || "") === String(cor || "")).reduce((soma, i) => soma + i.qtd, 0);
-            const estoqueDisponivel = cor && Object.keys(prod.estoqueCores || {}).length ? obterEstoqueCor(prod, cor) : Number(prod.quantidadeEstoque || 0);
+            const estoqueDisponivelCor = cor && Object.keys(prod.estoqueCores || {}).length ? obterEstoqueCor(prod, cor) : Number(prod.quantidadeEstoque || 0);
+            const estoqueDisponivelTamanho = tamanho && Object.keys(prod.estoqueTamanhos || {}).length ? obterEstoqueTamanho(prod, tamanho) : Number(prod.quantidadeEstoque || 0);
+            const estoqueDisponivel = Math.min(estoqueDisponivelCor, estoqueDisponivelTamanho);
             if (quantidadeNoCarrinho >= estoqueDisponivel) {
                 alert("Não há unidades disponíveis para esta cor.");
                 return;
@@ -943,11 +981,11 @@
             if (!item) return;
             const produto = produtos.find(p => String(p.id) === String(item.id));
             if (delta > 0) {
-                const quantidadeNoCarrinho = carrinho.filter(i => String(i.id) === String(item.id)).reduce((soma, i) => soma + i.qtd, 0);
-                const estoqueDisponivel = produto && item.corSelecionada && Object.keys(produto.estoqueCores || {}).length ? obterEstoqueCor(produto, item.corSelecionada) : Number(produto && produto.quantidadeEstoque || 0);
-                const quantidadeDestaCor = carrinho.filter(i => String(i.id) === String(item.id) && String(i.corSelecionada || "") === String(item.corSelecionada || "")).reduce((soma, i) => soma + i.qtd, 0);
-                if (produto && quantidadeDestaCor >= estoqueDisponivel) {
-                    alert("Não há mais unidades disponíveis desta cor.");
+                const quantidadeDestaVariacao = carrinho.filter(i => String(i.id) === String(item.id) && String(i.corSelecionada || "") === String(item.corSelecionada || "") && String(i.tamanhoSelecionado || "") === String(item.tamanhoSelecionado || "")).reduce((soma, i) => soma + i.qtd, 0);
+                const estoqueCor = produto && item.corSelecionada && Object.keys(produto.estoqueCores || {}).length ? obterEstoqueCor(produto, item.corSelecionada) : Number(produto && produto.quantidadeEstoque || 0);
+                const estoqueTamanho = produto && item.tamanhoSelecionado && Object.keys(produto.estoqueTamanhos || {}).length ? obterEstoqueTamanho(produto, item.tamanhoSelecionado) : Number(produto && produto.quantidadeEstoque || 0);
+                if (produto && quantidadeDestaVariacao >= Math.min(estoqueCor, estoqueTamanho)) {
+                    alert("Não há mais unidades disponíveis desta opção.");
                     return;
                 }
             }
@@ -1258,6 +1296,7 @@
             document.getElementById("adminCores").value = (p.cores || []).join(", ");
             document.getElementById("adminTamanhos").value = (p.tamanhos || []).join(", ");
             renderizarCamposEstoqueCores(p.estoqueCores || {});
+            renderizarCamposEstoqueTamanhos(p.estoqueTamanhos || {});
             document.getElementById("adminQuantidadeEstoque").value = Number.isInteger(Number(p.quantidadeEstoque)) ? Number(p.quantidadeEstoque) : 0;
             document.getElementById("adminImg").value = p.img || "";
             document.getElementById("adminProdutoEditando").value = String(p.id);
@@ -1320,7 +1359,9 @@
             const cores = document.getElementById("adminCores").value.split(",").map(v => v.trim()).filter(Boolean);
             const tamanhos = document.getElementById("adminTamanhos").value.split(",").map(v => v.trim()).filter(Boolean);
             const estoqueCores = lerEstoqueCoresDoFormulario();
-            const quantidadeEstoque = Object.keys(estoqueCores).length ? Object.values(estoqueCores).reduce((soma, qtd) => soma + qtd, 0) : Number(document.getElementById("adminQuantidadeEstoque").value);
+            const estoqueTamanhos = lerEstoqueTamanhosDoFormulario();
+            const mapasEstoque = [estoqueCores, estoqueTamanhos].filter(m => Object.keys(m).length);
+            const quantidadeEstoque = mapasEstoque.length ? Math.min(...mapasEstoque.map(m => Object.values(m).reduce((soma, qtd) => soma + qtd, 0))) : Number(document.getElementById("adminQuantidadeEstoque").value);
 
             if (!nome || isNaN(preco) || preco <= 0) {
                 alert("Preencha o nome e um preço válido.");
@@ -1338,8 +1379,8 @@
                 return;
             }
             const produto = idEdicao
-                ? { ...produtos[indice], nome, categoria, preco, img, cores, tamanhos, quantidadeEstoque, estoqueCores }
-                : { id: String(Date.now()), nome, categoria, preco, img, cores, tamanhos, quantidadeEstoque, estoqueCores };
+                ? { ...produtos[indice], nome, categoria, preco, img, cores, tamanhos, quantidadeEstoque, estoqueCores, estoqueTamanhos }
+                : { id: String(Date.now()), nome, categoria, preco, img, cores, tamanhos, quantidadeEstoque, estoqueCores, estoqueTamanhos };
             try {
                 await gravarProdutoSupabase(produto, !idEdicao);
                 if (idEdicao) {
@@ -1358,6 +1399,7 @@
                 document.getElementById("adminCores").value = "";
                 document.getElementById("adminQuantidadeEstoque").value = "0";
                 renderizarCamposEstoqueCores({});
+                renderizarCamposEstoqueTamanhos({});
                 document.getElementById("adminImg").value = "";
                 document.getElementById("adminFoto").value = "";
                 document.getElementById("previewFotoProduto").innerHTML = "";
