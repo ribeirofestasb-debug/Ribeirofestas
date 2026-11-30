@@ -638,13 +638,17 @@
         async function carregarProdutosSupabase() {
             try {
                 const resposta = await fetch(
-                    SUPABASE_URL + "/rest/v1/produtos?select=id,dados,ativo&ativo=eq.true&order=atualizado_em.desc",
+                    SUPABASE_URL + "/rest/v1/produtos?select=id,dados,ativo,quantidade_estoque&ativo=eq.true&order=atualizado_em.desc",
                     { headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY } }
                 );
                 if (!resposta.ok) throw new Error("Não foi possível consultar o catálogo.");
                 const registros = await resposta.json();
                 produtos = registros.map(registro => {
-                    const dados = registro.dados || {};
+                    const bruto = registro.dados || {};
+                    let dados = bruto;
+                    if (typeof bruto === "string") {
+                        try { dados = JSON.parse(bruto); } catch (_) { dados = {}; }
+                    }
                     const valor = dados.preco ?? dados.valor ?? dados.price ?? null;
                     const preco = valor === null || valor === "" ? 0 : Number(String(valor).replace(",", "."));
                     return {
@@ -654,7 +658,8 @@
                         preco: Number.isFinite(preco) ? preco : 0,
                         img: dados.img ?? dados.foto ?? dados.imagem ?? dados.image ?? "🎈",
                         cores: Array.isArray(dados.cores) ? dados.cores : [],
-                        tamanhos: Array.isArray(dados.tamanhos) ? dados.tamanhos : []
+                        tamanhos: Array.isArray(dados.tamanhos) ? dados.tamanhos : [],
+                        quantidadeEstoque: Number.isInteger(Number(registro.quantidade_estoque)) ? Number(registro.quantidade_estoque) : 0
                     };
                 });
                 renderizarCategoriasDisponiveis();
@@ -780,6 +785,40 @@
             localStorage.setItem("ribeiro_festa_produtos", JSON.stringify(produtos));
         }
 
+        async function gravarProdutoSupabase(produto, novo = false) {
+            if (!sessaoAdmin || !sessaoAdmin.access_token) {
+                throw new Error("Entre na administração para salvar produtos e estoque.");
+            }
+            const registro = {
+                id: String(produto.id),
+                dados: JSON.stringify({
+                    id: produto.id, nome: produto.nome, categoria: produto.categoria,
+                    preco: produto.preco, img: produto.img, cores: produto.cores, tamanhos: produto.tamanhos
+                }),
+                ativo: true,
+                quantidade_estoque: Number(produto.quantidadeEstoque || 0)
+            };
+            const url = SUPABASE_URL + "/rest/v1/produtos" + (novo ? "" : "?id=eq." + encodeURIComponent(String(produto.id)));
+            const resposta = await fetch(url, {
+                method: novo ? "POST" : "PATCH",
+                headers: {
+                    "apikey": SUPABASE_KEY,
+                    "Authorization": "Bearer " + sessaoAdmin.access_token,
+                    "Content-Type": "application/json",
+                    "Prefer": "return=minimal"
+                },
+                body: JSON.stringify(novo ? registro : {
+                    dados: registro.dados,
+                    ativo: true,
+                    quantidade_estoque: registro.quantidade_estoque
+                })
+            });
+            if (!resposta.ok) {
+                const erro = await resposta.json().catch(() => ({}));
+                throw new Error(erro.message || erro.details || "Não foi possível salvar o produto no banco de dados.");
+            }
+        }
+
         function formatarMoeda(valor) {
             return Number.isFinite(Number(valor)) && Number(valor) > 0 ? Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Preço a consultar";
         }
@@ -809,7 +848,8 @@
                                 ${prod.cores && prod.cores.length ? `<div class="form-grupo"><label>Cor</label><select id="cor-prod-${prod.id}">${prod.cores.map(c => `<option value="${c}">${c}</option>`).join("")}</select></div>` : ""}
                                 ${prod.tamanhos && prod.tamanhos.length ? `<div class="form-grupo"><label>Tamanho</label><select id="tamanho-prod-${prod.id}">${prod.tamanhos.map(t => `<option value="${t}">${t}</option>`).join("")}</select></div>` : ""}
                                 <div class="card-price">${formatarMoeda(prod.preco)}</div>
-                                <button class="btn-add" onclick='adicionarAoCarrinho(${JSON.stringify(String(prod.id))})'>+ Adicionar</button>
+                                <div style="font-size:.82rem;color:#555;margin:5px 0 9px;">Disponível: <strong>${Number(prod.quantidadeEstoque || 0)} un.</strong></div>
+                                <button class="btn-add" ${Number(prod.quantidadeEstoque || 0) <= 0 ? "disabled" : ""} onclick='adicionarAoCarrinho(${JSON.stringify(String(prod.id))})'>${Number(prod.quantidadeEstoque || 0) <= 0 ? "Indisponível" : "+ Adicionar"}</button>
                             </div>
                         </div>
                     </div>
@@ -833,6 +873,11 @@
             const tamanho = tamanhoCampo ? tamanhoCampo.value : "";
             const chave = [id, cor, tamanho].join("|");
             const itemExistente = carrinho.find(i => i.chave === chave);
+            const quantidadeNoCarrinho = carrinho.filter(i => String(i.id) === String(id)).reduce((soma, i) => soma + i.qtd, 0);
+            if (quantidadeNoCarrinho >= Number(prod.quantidadeEstoque || 0)) {
+                alert("A quantidade disponível deste produto já está no carrinho.");
+                return;
+            }
             if (itemExistente) itemExistente.qtd++;
             else carrinho.push({ ...prod, corSelecionada: cor, tamanhoSelecionado: tamanho, chave, qtd: 1 });
             atualizarCarrinho();
@@ -841,6 +886,14 @@
         function alterarQtd(chave, delta) {
             const item = carrinho.find(i => i.chave === chave);
             if (!item) return;
+            const produto = produtos.find(p => String(p.id) === String(item.id));
+            if (delta > 0) {
+                const quantidadeNoCarrinho = carrinho.filter(i => String(i.id) === String(item.id)).reduce((soma, i) => soma + i.qtd, 0);
+                if (produto && quantidadeNoCarrinho >= Number(produto.quantidadeEstoque || 0)) {
+                    alert("Não há mais unidades disponíveis deste produto.");
+                    return;
+                }
+            }
             item.qtd += delta;
             if (item.qtd <= 0) {
                 carrinho = carrinho.filter(i => i.chave !== chave);
@@ -1197,7 +1250,7 @@
             leitor.readAsDataURL(arquivo);
         }
 
-        function adicionarProduto() {
+        async function adicionarProduto() {
             const nome = document.getElementById("adminNome").value.trim();
             const categoria = document.getElementById("adminCat").value;
             const preco = parseFloat(document.getElementById("adminPreco").value);
@@ -1216,37 +1269,67 @@
             }
 
             const idEdicao = document.getElementById("adminProdutoEditando").value;
-            if (idEdicao) {
-                const indice = produtos.findIndex(p => String(p.id) === idEdicao);
-                if (indice < 0) {
-                    alert("Não foi possível localizar esse produto para editar.");
-                    cancelarEdicaoProduto();
-                    return;
-                }
-                produtos[indice] = { ...produtos[indice], nome, categoria, preco, img, cores, tamanhos, quantidadeEstoque };
-                cancelarEdicaoProduto();
-            } else {
-                produtos.push({ id: Date.now(), nome, categoria, preco, img, cores, tamanhos, quantidadeEstoque, estoque: { origem: "local", sincronizado: false, variacoes: [] } });
+            const indice = idEdicao ? produtos.findIndex(p => String(p.id) === idEdicao) : -1;
+            if (idEdicao && indice < 0) {
+                alert("Não foi possível localizar esse produto para editar.");
+                return;
             }
-            salvarProdutos();
-            renderizarProdutos();
-            renderizarAdmin();
-
-            document.getElementById("adminNome").value = "";
-            document.getElementById("adminPreco").value = "";
-            document.getElementById("adminCores").value = "";
-            document.getElementById("adminTamanhos").value = "";
-            document.getElementById("adminQuantidadeEstoque").value = "0";
-            document.getElementById("adminImg").value = "";
-            document.getElementById("adminFoto").value = "";
-            document.getElementById("previewFotoProduto").innerHTML = "";
+            const produto = idEdicao
+                ? { ...produtos[indice], nome, categoria, preco, img, cores, tamanhos, quantidadeEstoque }
+                : { id: String(Date.now()), nome, categoria, preco, img, cores, tamanhos, quantidadeEstoque };
+            try {
+                await gravarProdutoSupabase(produto, !idEdicao);
+                if (idEdicao) {
+                    produtos[indice] = produto;
+                    cancelarEdicaoProduto();
+                } else {
+                    produtos.push(produto);
+                }
+                salvarProdutos();
+                renderizarProdutos();
+                renderizarAdmin();
+                document.getElementById("adminNome").value = "";
+                document.getElementById("adminPreco").value = "";
+                document.getElementById("adminCores").value = "";
+                document.getElementById("adminTamanhos").value = "";
+                document.getElementById("adminQuantidadeEstoque").value = "0";
+                document.getElementById("adminImg").value = "";
+                document.getElementById("adminFoto").value = "";
+                document.getElementById("previewFotoProduto").innerHTML = "";
+                alert("Produto e estoque salvos com sucesso!");
+            } catch (e) {
+                alert(e.message || "Erro ao salvar produto.");
+            }
         }
 
-        function removerProduto(id) {
-            produtos = produtos.filter(p => p.id !== id);
-            salvarProdutos();
-            renderizarProdutos();
-            renderizarAdmin();
+        async function removerProduto(id) {
+            if (!sessaoAdmin || !sessaoAdmin.access_token) {
+                alert("Entre na administração para excluir produtos.");
+                return;
+            }
+            if (!confirm("Deseja retirar este produto da loja?")) return;
+            try {
+                const resposta = await fetch(SUPABASE_URL + "/rest/v1/produtos?id=eq." + encodeURIComponent(String(id)), {
+                    method: "PATCH",
+                    headers: {
+                        "apikey": SUPABASE_KEY,
+                        "Authorization": "Bearer " + sessaoAdmin.access_token,
+                        "Content-Type": "application/json",
+                        "Prefer": "return=minimal"
+                    },
+                    body: JSON.stringify({ ativo: false })
+                });
+                if (!resposta.ok) {
+                    const erro = await resposta.json().catch(() => ({}));
+                    throw new Error(erro.message || "Não foi possível retirar o produto da loja.");
+                }
+                produtos = produtos.filter(p => String(p.id) !== String(id));
+                salvarProdutos();
+                renderizarProdutos();
+                renderizarAdmin();
+            } catch (e) {
+                alert(e.message || "Erro ao excluir produto.");
+            }
         }
 
         renderizarMeiosPagamento();
