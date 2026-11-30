@@ -263,7 +263,7 @@
         #modalAdmin .modal-content { display: block; }
         #modalAdmin .admin-tabs {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px;
             margin: 16px 0 18px;
             padding-bottom: 12px;
@@ -282,6 +282,9 @@
             cursor: pointer;
             white-space: nowrap;
             transition: background .2s, color .2s, border-color .2s;
+        }
+        @media(min-width:600px) {
+            #modalAdmin .admin-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
         }
         #modalAdmin .admin-tab.ativo {
             background: var(--primaria);
@@ -390,12 +393,38 @@
         </div>
     </div>
 
+    <!-- Login seguro do administrador via Supabase Auth -->
+    <div class="modal" id="modalLoginAdmin">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🔐 Acesso do Lojista</h3>
+                <button class="fechar" onclick="fecharModal('modalLoginAdmin')">&times;</button>
+            </div>
+            <p style="color:#666;margin:8px 0 16px;">Entre com o e-mail e a senha cadastrados na autenticação da Ribeiro Festa.</p>
+            <form onsubmit="entrarAdmin(event)">
+                <div class="form-grupo">
+                    <label for="loginAdminEmail">E-mail</label>
+                    <input type="email" id="loginAdminEmail" autocomplete="username" required placeholder="seuemail@exemplo.com">
+                </div>
+                <div class="form-grupo">
+                    <label for="loginAdminSenha">Senha</label>
+                    <input type="password" id="loginAdminSenha" autocomplete="current-password" required placeholder="Sua senha">
+                </div>
+                <p id="loginAdminErro" role="alert" style="display:none;color:#c62828;margin:10px 0;"></p>
+                <button class="btn-add" id="loginAdminBotao" type="submit" style="width:100%;margin-top:12px;">Entrar na administração</button>
+            </form>
+        </div>
+    </div>
+
     <!-- Modal Painel Admin -->
     <div class="modal" id="modalAdmin">
         <div class="modal-content">
             <div class="modal-header">
                 <h3>⚙️ Gerenciar Catálogo</h3>
-                <button class="fechar" onclick="fecharModal('modalAdmin')">&times;</button>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <button type="button" class="btn-add" style="width:auto;padding:7px 10px;" onclick="sairAdmin()">Sair</button>
+                    <button class="fechar" onclick="sairAdmin()">&times;</button>
+                </div>
             </div>
 
             <div class="admin-tabs" role="tablist" aria-label="Seções do administrador">
@@ -403,6 +432,7 @@
                 <button type="button" class="admin-tab" role="tab" aria-selected="false" onclick="abrirAbaAdmin('produtos', this)">🎈 Produtos</button>
                 <button type="button" class="admin-tab" role="tab" aria-selected="false" onclick="abrirAbaAdmin('pagamentos', this)">💳 Pagamentos</button>
                 <button type="button" class="admin-tab" role="tab" aria-selected="false" onclick="abrirAbaAdmin('busca', this)">🔎 Buscar</button>
+                <button type="button" class="admin-tab" role="tab" aria-selected="false" onclick="abrirAbaAdmin('pedidos', this); carregarPedidosAdmin()">📋 Pedidos</button>
             </div>
             <section class="admin-pane ativo" id="abaAdmin-loja">
             <div class="form-grupo">
@@ -471,6 +501,15 @@
                     <p style="color:#777;font-size:.88rem;">Digite o nome de um produto para começar a busca.</p>
                 </div>
             </section>
+            <section class="admin-pane" id="abaAdmin-pedidos">
+                <h3>📋 Pedidos recebidos</h3>
+                <p style="font-size:.82rem;color:#666;margin:6px 0 12px;">Os pedidos enviados pela loja aparecerão aqui. Confirme ou cancele após conferir os detalhes.</p>
+                <div style="background:#fff3cd;color:#856404;padding:10px;border-radius:8px;font-size:.82rem;margin-bottom:12px;">
+                    ⚠️ A baixa automática de estoque ainda não está ativada. Confirmar um pedido não altera as quantidades do estoque.
+                </div>
+                <button type="button" class="btn-add" style="margin-bottom:12px;" onclick="carregarPedidosAdmin()">↻ Atualizar pedidos</button>
+                <div id="listaPedidosAdmin"><p style="color:#777;">Clique em Atualizar pedidos para consultar.</p></div>
+            </section>
             <section class="admin-pane" id="abaAdmin-pagamentos">
             <hr style="margin:22px 0; border:0; border-top:1px solid #eee;">
             <h3>💳 Cadastro de meios de pagamento</h3>
@@ -500,6 +539,101 @@
         // Catálogo: leitura dos produtos ativos no Supabase (somente consulta).
         const SUPABASE_URL = "https://velbatjtevgwhcqwsizu.supabase.co";
         const SUPABASE_KEY = "sb_publishable_eTCecXa1-SN6HmfdviWr5A_AceUf40s";
+
+        async function carregarPedidosAdmin() {
+            const lista = document.getElementById("listaPedidosAdmin");
+            if (!sessaoAdmin || !sessaoAdmin.access_token) {
+                lista.textContent = "Entre como administradora para consultar os pedidos.";
+                return;
+            }
+            lista.textContent = "Carregando pedidos...";
+            try {
+                const resposta = await fetch(SUPABASE_URL + "/rest/v1/pedidos?select=id,dados,status,criado_em,estoque_baixado&order=criado_em.desc", {
+                    headers: {
+                        "apikey": SUPABASE_KEY,
+                        "Authorization": "Bearer " + sessaoAdmin.access_token
+                    }
+                });
+                const registros = await resposta.json();
+                if (!resposta.ok) throw new Error(registros.message || "Não foi possível consultar os pedidos.");
+                if (!registros.length) {
+                    lista.innerHTML = '<p style="color:#777;">Nenhum pedido recebido ainda.</p>';
+                    return;
+                }
+                lista.innerHTML = registros.map(p => {
+                    const d = p.dados || {};
+                    const itens = Array.isArray(d.itens) ? d.itens : [];
+                    const status = p.status || d.status || "Aguardando confirmação";
+                    const data = d.data || (p.criado_em ? new Date(p.criado_em).toLocaleString("pt-BR") : "");
+                    const itensHtml = itens.map(item => {
+                        const variacao = [item.cor ? "Cor: " + item.cor : "", item.tamanho ? "Tamanho: " + item.tamanho : ""].filter(Boolean).join(" • ");
+                        return '<li>' + escaparHTML(item.qtd) + 'x ' + escaparHTML(item.nome || "Produto") +
+                            (variacao ? ' <small>(' + escaparHTML(variacao) + ')</small>' : '') + '</li>';
+                    }).join("");
+                    const idSeguro = String(p.id).replace(/[^a-zA-Z0-9_-]/g, "");
+                    const encerrado = status === "Cancelado" || status === "Confirmado";
+                    return '<article style="border:1px solid #eee;border-radius:10px;padding:12px;margin:10px 0;">' +
+                        '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+                        '<strong>Pedido #' + escaparHTML(p.id) + '</strong><strong>' + escaparHTML(status) + '</strong></div>' +
+                        '<small style="color:#777;">' + escaparHTML(data) + '</small>' +
+                        '<p style="margin-top:8px;"><strong>Cliente:</strong> ' + escaparHTML(d.nome || "Não informado") + '</p>' +
+                        '<p><strong>Recebimento:</strong> ' + escaparHTML(d.entrega || "Não informado") + '</p>' +
+                        (d.endereco ? '<p><strong>Endereço:</strong> ' + escaparHTML(d.endereco) + '</p>' : '') +
+                        '<p><strong>Pagamento:</strong> ' + escaparHTML(d.pagamento || "Não informado") + '</p>' +
+                        '<ul style="padding-left:20px;margin:8px 0;">' + itensHtml + '</ul>' +
+                        '<p style="font-weight:800;color:var(--primaria);">Total: ' + formatarMoeda(Number(d.total || 0)) + '</p>' +
+                        (d.observacoes ? '<p><strong>Observações:</strong> ' + escaparHTML(d.observacoes) + '</p>' : '') +
+                        '<small style="display:block;color:#666;margin-top:6px;">' + (p.estoque_baixado ? "Estoque baixado" : "Estoque não alterado") + '</small>' +
+                        (!encerrado ? '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">' +
+                            '<button class="btn-add" style="width:auto;" onclick="atualizarStatusPedido(\'' + idSeguro + '\',\'Confirmado\')">Confirmar</button>' +
+                            '<button class="btn-excluir" onclick="atualizarStatusPedido(\'' + idSeguro + '\',\'Cancelado\')">Cancelar</button></div>' : '') +
+                        '</article>';
+                }).join("");
+            } catch (e) {
+                lista.innerHTML = '<p style="color:#c62828;">' + escaparHTML(e.message || "Erro ao carregar pedidos.") + '</p>';
+            }
+        }
+
+        function escaparHTML(valor) {
+            return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+            })[caractere]);
+        }
+
+        async function atualizarStatusPedido(id, novoStatus) {
+            if (!sessaoAdmin || !sessaoAdmin.access_token) {
+                alert("Entre como administradora para alterar pedidos.");
+                return;
+            }
+            if (!["Confirmado", "Cancelado"].includes(novoStatus)) return;
+            if (!confirm("Deseja " + (novoStatus === "Confirmado" ? "confirmar" : "cancelar") + " este pedido?")) return;
+            try {
+                const busca = await fetch(SUPABASE_URL + "/rest/v1/pedidos?id=eq." + encodeURIComponent(id) + "&select=id,dados", {
+                    headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + sessaoAdmin.access_token }
+                });
+                const encontrados = await busca.json();
+                if (!busca.ok || !encontrados.length) throw new Error("Não foi possível localizar o pedido.");
+                const dados = encontrados[0].dados || {};
+                dados.status = novoStatus;
+                const resposta = await fetch(SUPABASE_URL + "/rest/v1/pedidos?id=eq." + encodeURIComponent(id), {
+                    method: "PATCH",
+                    headers: {
+                        "apikey": SUPABASE_KEY,
+                        "Authorization": "Bearer " + sessaoAdmin.access_token,
+                        "Content-Type": "application/json",
+                        "Prefer": "return=minimal"
+                    },
+                    body: JSON.stringify({ status: novoStatus, dados })
+                });
+                if (!resposta.ok) {
+                    const erro = await resposta.json().catch(() => ({}));
+                    throw new Error(erro.message || "Não foi possível atualizar o status.");
+                }
+                await carregarPedidosAdmin();
+            } catch (e) {
+                alert(e.message || "Erro ao atualizar pedido.");
+            }
+        }
 
         async function carregarProdutosSupabase() {
             try {
@@ -555,7 +689,7 @@
 
         // CONFIGURAÇÃO DO WHATSAPP DA LOJA (Edite com o número real com 55 + DDD + Número)
         let WHATSAPP_LOJA = localStorage.getItem("ribeiro_festa_whatsapp") || "5521992826130";
-        const SENHA_ADMIN = "1234";
+        let sessaoAdmin = null;
 
         const produtosPadrao = [
             { id: 1, nome: "Balão Látex Liso Nº 9 (50 un)", categoria: "Balões", preco: 14.90, img: "🎈" },
@@ -757,7 +891,7 @@
             document.getElementById("grupoEndereco").style.display = isUber ? "block" : "none";
         }
 
-        function finalizarWhatsApp() {
+        async function finalizarWhatsApp() {
             if (!WHATSAPP_LOJA) {
                 alert("O WhatsApp da loja ainda não foi configurado. Acesse Área do Lojista e cadastre o número.");
                 return;
@@ -778,6 +912,58 @@
             }
             if (tipoEntrega === "Entrega via Uber Flash" && !endereco) {
                 alert("Por favor, informe o endereço para entrega.");
+                return;
+            }
+
+            const idPedido = String(Date.now());
+            const dataPedido = new Date().toLocaleString("pt-BR");
+            const totalPedido = carrinho.reduce((soma, item) => soma + (Number(item.preco) * Number(item.qtd)), 0);
+            const pedido = {
+                id: idPedido,
+                dados: {
+                    id: Number(idPedido),
+                    data: dataPedido,
+                    nome,
+                    itens: carrinho.map(item => ({
+                        id: item.id,
+                        qtd: Number(item.qtd),
+                        nome: item.nome,
+                        preco: Number(item.preco),
+                        cor: item.corSelecionada || "",
+                        tamanho: item.tamanhoSelecionado || ""
+                    })),
+                    total: totalPedido,
+                    status: "Aguardando confirmação",
+                    entrega: tipoEntrega,
+                    endereco,
+                    telefone: "",
+                    pagamento,
+                    observacoes: obs
+                },
+                status: "Aguardando confirmação",
+                criado_em: new Date().toISOString(),
+                estoque_baixado: false
+            };
+
+            const janelaWhatsApp = window.open("about:blank", "_blank");
+            try {
+                const gravacao = await fetch(SUPABASE_URL + "/rest/v1/pedidos", {
+                    method: "POST",
+                    headers: {
+                        "apikey": SUPABASE_KEY,
+                        "Authorization": "Bearer " + SUPABASE_KEY,
+                        "Content-Type": "application/json",
+                        "Prefer": "return=minimal"
+                    },
+                    body: JSON.stringify(pedido)
+                });
+                if (!gravacao.ok) {
+                    const erro = await gravacao.json().catch(() => ({}));
+                    throw new Error(erro.message || erro.details || "Não foi possível registrar seu pedido.");
+                }
+            } catch (e) {
+                if (janelaWhatsApp) janelaWhatsApp.close();
+                alert("Não foi possível registrar seu pedido. Nenhuma mensagem foi enviada. Tente novamente ou fale com a loja.\n\nDetalhe: " + (e.message || ""));
                 return;
             }
 
@@ -804,7 +990,8 @@
             }
 
             const url = `https://wa.me/${WHATSAPP_LOJA}?text=${encodeURIComponent(texto)}`;
-            window.open(url, "_blank");
+            if (janelaWhatsApp) janelaWhatsApp.location.href = url;
+            else window.location.href = url;
         }
 
         function abrirModal(id) {
@@ -847,14 +1034,71 @@
         }
 
         function abrirAdmin() {
-            const senha = prompt("Digite a senha do lojista (padrão: 1234):");
-            if (senha === SENHA_ADMIN) {
+            const email = document.getElementById("loginAdminEmail");
+            const senha = document.getElementById("loginAdminSenha");
+            const erro = document.getElementById("loginAdminErro");
+            if (email) email.value = "";
+            if (senha) senha.value = "";
+            if (erro) { erro.textContent = ""; erro.style.display = "none"; }
+            abrirModal("modalLoginAdmin");
+        }
+
+        async function entrarAdmin(event) {
+            event.preventDefault();
+            const email = document.getElementById("loginAdminEmail").value.trim();
+            const senha = document.getElementById("loginAdminSenha").value;
+            const erro = document.getElementById("loginAdminErro");
+            const botao = document.getElementById("loginAdminBotao");
+            botao.disabled = true;
+            botao.textContent = "Verificando acesso...";
+            erro.style.display = "none";
+            try {
+                const resposta = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=password", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "apikey": SUPABASE_KEY
+                    },
+                    body: JSON.stringify({ email, password: senha })
+                });
+                const dados = await resposta.json();
+                if (!resposta.ok || !dados.access_token) {
+                    throw new Error("E-mail ou senha inválidos. Confira também se o usuário foi cadastrado no Supabase Auth.");
+                }
+                sessaoAdmin = dados;
+                fecharModal("modalLoginAdmin");
                 renderizarAdmin();
                 carregarWhatsAppAdmin();
                 renderizarMeiosPagamento();
                 abrirModal("modalAdmin");
-            } else if (senha !== null) {
-                alert("Senha incorreta!");
+                const abaPedidos = document.querySelector('#modalAdmin .admin-tab[onclick*="pedidos"]');
+                abrirAbaAdmin("pedidos", abaPedidos);
+                carregarPedidosAdmin();
+            } catch (e) {
+                erro.textContent = e.message || "Não foi possível validar o acesso. Tente novamente.";
+                erro.style.display = "block";
+            } finally {
+                botao.disabled = false;
+                botao.textContent = "Entrar na administração";
+            }
+        }
+
+        async function sairAdmin() {
+            const sessao = sessaoAdmin;
+            sessaoAdmin = null;
+            fecharModal("modalAdmin");
+            if (sessao && sessao.access_token) {
+                try {
+                    await fetch(SUPABASE_URL + "/auth/v1/logout", {
+                        method: "POST",
+                        headers: {
+                            "apikey": SUPABASE_KEY,
+                            "Authorization": "Bearer " + sessao.access_token
+                        }
+                    });
+                } catch (e) {
+                    console.warn("Não foi possível encerrar a sessão no servidor.", e);
+                }
             }
         }
 
