@@ -1160,7 +1160,7 @@
                 <div class="admin-item" style="gap:8px;flex-wrap:wrap;">
                     <span style="flex:1;min-width:180px;"><strong>${p.nome}</strong> (${p.categoria}) - ${formatarMoeda(p.preco)}<br><small style="color:#666;">Cores: ${(p.cores || []).join(", ") || "Não cadastradas"} | Tamanhos: ${(p.tamanhos || []).join(", ") || "Não cadastrados"} | Estoque: ${Number.isInteger(Number(p.quantidadeEstoque)) ? Number(p.quantidadeEstoque) : 0} un.</small></span>
                     <div style="display:flex;gap:6px;">
-                        <button type="button" class="btn-add" style="width:auto;padding:7px 11px;" onclick="editarProduto(${p.id})">Editar</button>
+                        <button type="button" class="btn-add" style="width:auto;padding:7px 11px;" onclick='editarProduto(${JSON.stringify(String(p.id))})'>Editar</button>
                         <button class="btn-excluir" onclick="removerProduto(${p.id})">Excluir</button>
                     </div>
                 </div>
@@ -1189,7 +1189,7 @@
         }
 
         function editarProduto(id) {
-            const p = produtos.find(prod => prod.id === id);
+            const p = produtos.find(prod => String(prod.id) === String(id));
             if (!p) return;
             document.getElementById("adminNome").value = p.nome || "";
             document.getElementById("adminCat").value = p.categoria || "Balões";
