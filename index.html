@@ -263,7 +263,7 @@
         #modalAdmin .modal-content { display: block; }
         #modalAdmin .admin-tabs {
             display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px;
             margin: 16px 0 18px;
             padding-bottom: 12px;
@@ -282,6 +282,9 @@
             cursor: pointer;
             white-space: nowrap;
             transition: background .2s, color .2s, border-color .2s;
+        }
+        @media(min-width:600px) {
+            #modalAdmin .admin-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
         }
         #modalAdmin .admin-tab.ativo {
             background: var(--primaria);
