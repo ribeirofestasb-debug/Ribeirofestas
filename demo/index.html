@@ -809,7 +809,7 @@
                                 ${prod.cores && prod.cores.length ? `<div class="form-grupo"><label>Cor</label><select id="cor-prod-${prod.id}">${prod.cores.map(c => `<option value="${c}">${c}</option>`).join("")}</select></div>` : ""}
                                 ${prod.tamanhos && prod.tamanhos.length ? `<div class="form-grupo"><label>Tamanho</label><select id="tamanho-prod-${prod.id}">${prod.tamanhos.map(t => `<option value="${t}">${t}</option>`).join("")}</select></div>` : ""}
                                 <div class="card-price">${formatarMoeda(prod.preco)}</div>
-                                <button class="btn-add" onclick="adicionarAoCarrinho(${prod.id})">+ Adicionar</button>
+                                <button class="btn-add" onclick="adicionarAoCarrinho(${JSON.stringify(String(prod.id))})">+ Adicionar</button>
                             </div>
                         </div>
                     </div>
@@ -825,7 +825,7 @@
         }
 
         function adicionarAoCarrinho(id) {
-            const prod = produtos.find(p => p.id === id);
+            const prod = produtos.find(p => String(p.id) === String(id));
             if (!prod) return;
             const corCampo = document.getElementById("cor-prod-" + id);
             const tamanhoCampo = document.getElementById("tamanho-prod-" + id);
