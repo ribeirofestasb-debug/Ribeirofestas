@@ -400,7 +400,7 @@
                 <h3>🔐 Acesso do Lojista</h3>
                 <button class="fechar" onclick="fecharModal('modalLoginAdmin')">&times;</button>
             </div>
-            <p style="color:#666;margin:8px 0 16px;">Entre com o e-mail e a senha cadastrados na autenticação da Ribeiro Festa.</p>
+            <p id="loginAdminInstrucao" style="color:#666;margin:8px 0 16px;">Entre com o e-mail e a senha cadastrados na autenticação da Ribeiro Festa.</p>
             <form onsubmit="entrarAdmin(event)">
                 <div class="form-grupo">
                     <label for="loginAdminEmail">E-mail</label>
@@ -539,6 +539,8 @@
         // Catálogo: leitura dos produtos ativos no Supabase (somente consulta).
         const SUPABASE_URL = "https://velbatjtevgwhcqwsizu.supabase.co";
         const SUPABASE_KEY = "sb_publishable_eTCecXa1-SN6HmfdviWr5A_AceUf40s";
+        // Link direto para abrir a área de pedidos no celular, mantendo o login seguro.
+        const ACESSO_PEDIDOS_RAPIDO = new URLSearchParams(window.location.search).get("pedidos") === "1";
 
         async function carregarPedidosAdmin() {
             const lista = document.getElementById("listaPedidosAdmin");
@@ -1105,6 +1107,10 @@
         }
 
         function abrirAdmin() {
+            const instrucao = document.getElementById("loginAdminInstrucao");
+            if (instrucao) instrucao.textContent = ACESSO_PEDIDOS_RAPIDO
+                ? "Acesso rápido aos pedidos: entre com o e-mail e a senha da administração da Ribeiro Festa."
+                : "Entre com o e-mail e a senha cadastrados na autenticação da Ribeiro Festa.";
             const email = document.getElementById("loginAdminEmail");
             const senha = document.getElementById("loginAdminSenha");
             const erro = document.getElementById("loginAdminErro");
@@ -1353,6 +1359,8 @@
         renderizarMeiosPagamento();
         atualizarCarrinho();
         carregarProdutosSupabase();
+        // Ao abrir ?pedidos=1, solicita login e já direciona para a aba Pedidos após autenticar.
+        if (ACESSO_PEDIDOS_RAPIDO) setTimeout(abrirAdmin, 350);
     </script>
 </body>
 </html>
