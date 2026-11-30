@@ -464,7 +464,7 @@
             </div>
             <div class="form-grupo">
                 <label>🎨 Cores disponíveis (separe por vírgula)</label>
-                <input type="text" id="adminCores" placeholder="Ex.: Vermelho, Azul, Rosa, Amarelo">
+                <input type="text" id="adminCores" placeholder="Ex.: Vermelho, Azul, Rosa, Amarelo" onchange="renderizarCamposEstoqueCores()">
             </div>
             <div class="form-grupo">
                 <label>📏 Tamanhos disponíveis (separe por vírgula)</label>
@@ -473,9 +473,13 @@
             <div class="form-grupo">
                 <label>📦 Quantidade em estoque</label>
                 <input type="number" min="0" step="1" id="adminQuantidadeEstoque" placeholder="Ex.: 25" value="0">
-                <small style="display:block;color:#666;margin-top:5px;">Informe quantas unidades estão disponíveis na loja. Este controle é local e ainda não sincroniza com o sistema de estoque.</small>
+                <small style="display:block;color:#666;margin-top:5px;">Para produtos sem variações de cor, informe o estoque total. Se cadastrar cores, informe a quantidade de cada uma abaixo.</small>
             </div>
-            <small style="display:block;color:#666;margin-top:8px;">As opções serão exibidas para o cliente escolher antes de adicionar ao carrinho. O estoque ainda não é sincronizado com o sistema da loja.</small>
+            <div class="form-grupo" id="areaEstoqueCores" style="display:none;">
+                <label>🎨 Estoque por cor</label>
+                <div id="camposEstoqueCores"></div>
+                <small style="display:block;color:#666;margin-top:5px;">Quando uma cor chegar a zero, ela aparecerá como Indisponível para o cliente.</small>
+            </div>
             <div class="form-grupo">
                 <label>📷 Foto do produto</label>
                 <input type="file" id="adminFoto" accept="image/*" onchange="carregarFotoProduto(event)">
@@ -679,6 +683,7 @@
                         img: dados.img ?? dados.foto ?? dados.imagem ?? dados.image ?? "🎈",
                         cores: Array.isArray(dados.cores) ? dados.cores : [],
                         tamanhos: Array.isArray(dados.tamanhos) ? dados.tamanhos : [],
+                        estoqueCores: dados.estoque_cores && typeof dados.estoque_cores === "object" ? dados.estoque_cores : {},
                         quantidadeEstoque: Number.isInteger(Number(registro.quantidade_estoque)) ? Number(registro.quantidade_estoque) : 0
                     };
                 });
@@ -801,6 +806,34 @@
             renderizarMeiosPagamento();
         }
 
+        function obterEstoqueCor(produto, cor) {
+            if (!produto || !cor) return Number(produto && produto.quantidadeEstoque || 0);
+            const mapa = produto.estoqueCores || {};
+            return Object.prototype.hasOwnProperty.call(mapa, cor) ? Math.max(0, Number(mapa[cor]) || 0) : 0;
+        }
+
+        function renderizarCamposEstoqueCores(valores) {
+            const cores = document.getElementById("adminCores").value.split(",").map(v => v.trim()).filter(Boolean);
+            const area = document.getElementById("areaEstoqueCores");
+            const campos = document.getElementById("camposEstoqueCores");
+            if (!cores.length) { area.style.display = "none"; campos.innerHTML = ""; return; }
+            area.style.display = "block";
+            const atuais = valores || Object.fromEntries(Array.from(campos.querySelectorAll("input[data-cor]")).map(c => [c.dataset.cor, Number(c.value) || 0]));
+            campos.innerHTML = cores.map((cor, i) => {
+                const seguro = escaparHTML(cor);
+                const qtd = Number.isInteger(Number(atuais[cor])) ? Number(atuais[cor]) : 0;
+                return '<div style="display:flex;align-items:center;gap:10px;margin:7px 0;">' +
+                    '<label style="flex:1;">' + seguro + '</label>' +
+                    '<input type="number" min="0" step="1" data-cor="' + seguro + '" id="estoqueCor' + i + '" value="' + qtd + '" style="max-width:110px;"></div>';
+            }).join("");
+        }
+
+        function lerEstoqueCoresDoFormulario() {
+            const mapa = {};
+            document.querySelectorAll("#camposEstoqueCores input[data-cor]").forEach(campo => { mapa[campo.dataset.cor] = Number(campo.value); });
+            return mapa;
+        }
+
         function salvarProdutos() {
             localStorage.setItem("ribeiro_festa_produtos", JSON.stringify(produtos));
         }
@@ -813,7 +846,8 @@
                 id: String(produto.id),
                 dados: JSON.stringify({
                     id: produto.id, nome: produto.nome, categoria: produto.categoria,
-                    preco: produto.preco, img: produto.img, cores: produto.cores, tamanhos: produto.tamanhos
+                    preco: produto.preco, img: produto.img, cores: produto.cores, tamanhos: produto.tamanhos,
+                    estoque_cores: produto.estoqueCores || {}
                 }),
                 ativo: true,
                 quantidade_estoque: Number(produto.quantidadeEstoque || 0)
@@ -865,11 +899,11 @@
                                 <div class="card-title">${prod.nome}</div>
                             </div>
                             <div>
-                                ${prod.cores && prod.cores.length ? `<div class="form-grupo"><label>Cor</label><select id="cor-prod-${prod.id}">${prod.cores.map(c => `<option value="${c}">${c}</option>`).join("")}</select></div>` : ""}
+                                ${prod.cores && prod.cores.length ? `<div class="form-grupo"><label>Cor</label><select id="cor-prod-${prod.id}">${prod.cores.map(c => { const q = Object.keys(prod.estoqueCores || {}).length ? obterEstoqueCor(prod, c) : Number(prod.quantidadeEstoque || 0); return `<option value="${c}" ${q <= 0 ? "disabled" : ""}>${c}${q <= 0 ? " — Indisponível" : " — " + q + " un."}</option>`; }).join("")}</select></div>` : ""}
                                 ${prod.tamanhos && prod.tamanhos.length ? `<div class="form-grupo"><label>Tamanho</label><select id="tamanho-prod-${prod.id}">${prod.tamanhos.map(t => `<option value="${t}">${t}</option>`).join("")}</select></div>` : ""}
                                 <div class="card-price">${formatarMoeda(prod.preco)}</div>
-                                <div style="font-size:.82rem;color:#555;margin:5px 0 9px;">Disponível: <strong>${Number(prod.quantidadeEstoque || 0)} un.</strong></div>
-                                <button class="btn-add" ${Number(prod.quantidadeEstoque || 0) <= 0 ? "disabled" : ""} onclick='adicionarAoCarrinho(${JSON.stringify(String(prod.id))})'>${Number(prod.quantidadeEstoque || 0) <= 0 ? "Indisponível" : "+ Adicionar"}</button>
+                                <div style="font-size:.82rem;color:#555;margin:5px 0 9px;">Disponível: <strong>${Number(prod.quantidadeEstoque || 0)} un. no total</strong></div>
+                                <button class="btn-add" id="btn-add-prod-${prod.id}" ${Number(prod.quantidadeEstoque || 0) <= 0 || (prod.cores && prod.cores.length && Object.keys(prod.estoqueCores || {}).length && !prod.cores.some(c => obterEstoqueCor(prod, c) > 0)) ? "disabled" : ""} onclick='adicionarAoCarrinho(${JSON.stringify(String(prod.id))})'>${Number(prod.quantidadeEstoque || 0) <= 0 ? "Indisponível" : "+ Adicionar"}</button>
                             </div>
                         </div>
                     </div>
@@ -893,9 +927,10 @@
             const tamanho = tamanhoCampo ? tamanhoCampo.value : "";
             const chave = [id, cor, tamanho].join("|");
             const itemExistente = carrinho.find(i => i.chave === chave);
-            const quantidadeNoCarrinho = carrinho.filter(i => String(i.id) === String(id)).reduce((soma, i) => soma + i.qtd, 0);
-            if (quantidadeNoCarrinho >= Number(prod.quantidadeEstoque || 0)) {
-                alert("A quantidade disponível deste produto já está no carrinho.");
+            const quantidadeNoCarrinho = carrinho.filter(i => String(i.id) === String(id) && String(i.corSelecionada || "") === String(cor || "")).reduce((soma, i) => soma + i.qtd, 0);
+            const estoqueDisponivel = cor && Object.keys(prod.estoqueCores || {}).length ? obterEstoqueCor(prod, cor) : Number(prod.quantidadeEstoque || 0);
+            if (quantidadeNoCarrinho >= estoqueDisponivel) {
+                alert("Não há unidades disponíveis para esta cor.");
                 return;
             }
             if (itemExistente) itemExistente.qtd++;
@@ -909,8 +944,10 @@
             const produto = produtos.find(p => String(p.id) === String(item.id));
             if (delta > 0) {
                 const quantidadeNoCarrinho = carrinho.filter(i => String(i.id) === String(item.id)).reduce((soma, i) => soma + i.qtd, 0);
-                if (produto && quantidadeNoCarrinho >= Number(produto.quantidadeEstoque || 0)) {
-                    alert("Não há mais unidades disponíveis deste produto.");
+                const estoqueDisponivel = produto && item.corSelecionada && Object.keys(produto.estoqueCores || {}).length ? obterEstoqueCor(produto, item.corSelecionada) : Number(produto && produto.quantidadeEstoque || 0);
+                const quantidadeDestaCor = carrinho.filter(i => String(i.id) === String(item.id) && String(i.corSelecionada || "") === String(item.corSelecionada || "")).reduce((soma, i) => soma + i.qtd, 0);
+                if (produto && quantidadeDestaCor >= estoqueDisponivel) {
+                    alert("Não há mais unidades disponíveis desta cor.");
                     return;
                 }
             }
@@ -1220,6 +1257,7 @@
             document.getElementById("adminPreco").value = p.preco ?? "";
             document.getElementById("adminCores").value = (p.cores || []).join(", ");
             document.getElementById("adminTamanhos").value = (p.tamanhos || []).join(", ");
+            renderizarCamposEstoqueCores(p.estoqueCores || {});
             document.getElementById("adminQuantidadeEstoque").value = Number.isInteger(Number(p.quantidadeEstoque)) ? Number(p.quantidadeEstoque) : 0;
             document.getElementById("adminImg").value = p.img || "";
             document.getElementById("adminProdutoEditando").value = String(p.id);
@@ -1281,7 +1319,8 @@
             const img = document.getElementById("adminImg").value.trim() || "🎈";
             const cores = document.getElementById("adminCores").value.split(",").map(v => v.trim()).filter(Boolean);
             const tamanhos = document.getElementById("adminTamanhos").value.split(",").map(v => v.trim()).filter(Boolean);
-            const quantidadeEstoque = Number(document.getElementById("adminQuantidadeEstoque").value);
+            const estoqueCores = lerEstoqueCoresDoFormulario();
+            const quantidadeEstoque = Object.keys(estoqueCores).length ? Object.values(estoqueCores).reduce((soma, qtd) => soma + qtd, 0) : Number(document.getElementById("adminQuantidadeEstoque").value);
 
             if (!nome || isNaN(preco) || preco <= 0) {
                 alert("Preencha o nome e um preço válido.");
@@ -1299,8 +1338,8 @@
                 return;
             }
             const produto = idEdicao
-                ? { ...produtos[indice], nome, categoria, preco, img, cores, tamanhos, quantidadeEstoque }
-                : { id: String(Date.now()), nome, categoria, preco, img, cores, tamanhos, quantidadeEstoque };
+                ? { ...produtos[indice], nome, categoria, preco, img, cores, tamanhos, quantidadeEstoque, estoqueCores }
+                : { id: String(Date.now()), nome, categoria, preco, img, cores, tamanhos, quantidadeEstoque, estoqueCores };
             try {
                 await gravarProdutoSupabase(produto, !idEdicao);
                 if (idEdicao) {
@@ -1316,7 +1355,9 @@
                 document.getElementById("adminPreco").value = "";
                 document.getElementById("adminCores").value = "";
                 document.getElementById("adminTamanhos").value = "";
+                document.getElementById("adminCores").value = "";
                 document.getElementById("adminQuantidadeEstoque").value = "0";
+                renderizarCamposEstoqueCores({});
                 document.getElementById("adminImg").value = "";
                 document.getElementById("adminFoto").value = "";
                 document.getElementById("previewFotoProduto").innerHTML = "";
